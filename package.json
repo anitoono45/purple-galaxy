@@ -1,0 +1,17 @@
+{
+  "name": "purple-galaxy",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Open-world 3D planet-to-space rocket exploration game for Android and Web",
+  "scripts": {
+    "build": "node build-web.mjs",
+    "dev": "node build-web.mjs && npx --yes http-server docs -p 8080 -c-1"
+  },
+  "dependencies": {
+    "three": "^0.169.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
+}

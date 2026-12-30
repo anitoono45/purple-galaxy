@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0624">
+  <title>Purple Galaxy</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <!-- Projected 3D-to-2D Celestial Waypoint Markers -->
+  <div id="waypoints"></div>
+
+  <!-- Speed / Cloud Mist Overlay -->
+  <div id="speed-vignette"></div>
+
+  <!-- In-Game Minimal HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top-left">
+      <div class="pill zone-pill">
+        <span class="dot" id="zone-dot"></span>
+        <div>
+          <small id="zone-label">AURELIA</small>
+          <strong id="subzone-label">SURFACE</strong>
+        </div>
+      </div>
+      <div class="telemetry">
+        <div class="metric"><small>ALT</small><strong id="alt-val">0m</strong></div>
+        <div class="metric"><small>SPD</small><strong id="spd-val">0</strong></div>
+      </div>
+    </div>
+
+    <div class="hud-top-right">
+      <div class="pill relic-pill">
+        <span class="star-icon">✦</span>
+        <strong id="relic-val">0 / 20</strong>
+      </div>
+      <div class="fuel-wrap" title="Fuel / Jetpack">
+        <small id="fuel-label">JET</small>
+        <div class="fuel-bar"><div id="fuel-fill"></div></div>
+      </div>
+      <div class="icon-btns">
+        <button id="rocket-recall-btn" class="icon-btn" title="Go to Rocket" aria-label="Go to Rocket">🚀</button>
+        <button id="audio-btn" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button id="pause-btn" class="icon-btn" title="Pause" aria-label="Pause">Ⅱ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Center Toast Notification -->
+  <div id="toast" class="hidden"></div>
+
+  <!-- Touch & Desktop Action Controls -->
+  <div id="controls" class="hidden">
+    <div id="joystick" aria-label="Movement Joystick">
+      <div class="joy-ring"></div>
+      <div id="stick"></div>
+    </div>
+
+    <div id="action-prompt" class="hidden">
+      <button id="board-btn" class="cta-pill">
+        <span>🚀</span>
+        <span id="board-label">BOARD ROCKET</span>
+      </button>
+    </div>
+
+    <!-- On-Foot Buttons -->
+    <div id="foot-buttons" class="btn-cluster">
+      <button id="jump-btn" class="round-btn primary" aria-label="Jump or Jetpack">
+        <span class="glyph">↑</span>
+        <small>JUMP / JET</small>
+      </button>
+    </div>
+
+    <!-- Rocket Flight Buttons -->
+    <div id="rocket-buttons" class="btn-cluster hidden">
+      <div class="rocket-sub">
+        <button id="brake-btn" class="round-btn small" aria-label="Brake">
+          <span class="glyph">■</span>
+          <small>BRAKE</small>
+        </button>
+        <button id="exit-btn" class="round-btn small hidden" aria-label="Exit Rocket">
+          <span class="glyph">⇣</span>
+          <small>EXIT</small>
+        </button>
+      </div>
+      <button id="boost-btn" class="round-btn accent" aria-label="Hyper Boost">
+        <span class="glyph">»</span>
+        <small>BOOST</small>
+      </button>
+      <button id="thrust-btn" class="round-btn primary large" aria-label="Thrust">
+        <span class="glyph">▲</span>
+        <small id="thrust-label">LAUNCH</small>
+      </button>
+    </div>
+  </div>
+
+  <!-- Title Overlay (Transparent over live rotating 3D launchpad!) -->
+  <div id="menu" class="overlay">
+    <div class="title-card">
+      <div class="eyebrow">OPEN-WORLD SPACE EXPLORER</div>
+      <h1>PURPLE <span>GALAXY</span></h1>
+      <p>Roam freely across alien hills, soar through living clouds, board your rocket, and blast off to explore moons, ringed giants, and deep space.</p>
+      <div class="feature-chips">
+        <span>🌄 Open Planet</span>
+        <span>☁ Living Clouds</span>
+        <span>🚀 Pilotable Rocket</span>
+        <span>🪐 Deep Space</span>
+      </div>
+      <button id="play-btn" class="play-cta">LAUNCH GAME <span>→</span></button>
+      <div class="controls-hint">Mobile: Left stick • Drag right to look • Hold buttons<br>Desktop: WASD • Drag mouse • Space / Shift / E</div>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div id="pause-overlay" class="overlay hidden">
+    <div class="title-card compact">
+      <div class="eyebrow">FLIGHT PAUSED</div>
+      <h2>PURPLE <span>GALAXY</span></h2>
+      <div class="pause-actions">
+        <button id="resume-btn" class="play-cta">RESUME</button>
+        <button id="reset-btn" class="ghost-btn">RETURN TO LAUNCHPAD</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- All Relics Collected Celebration -->
+  <div id="victory-overlay" class="overlay hidden">
+    <div class="title-card compact">
+      <div class="eyebrow">GALAXY EXPLORED</div>
+      <h1>ALL 20 <span>FOUND!</span></h1>
+      <p>You conquered Aurelia, the sky islands, and the Purple Galaxy. Keep exploring freely anytime!</p>
+      <div class="pause-actions">
+        <button id="keep-playing-btn" class="play-cta">KEEP EXPLORING</button>
+        <button id="restart-btn" class="ghost-btn">NEW EXPEDITION</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./game.bundle.js"></script>
+</body>
+</html>
