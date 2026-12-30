@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -45,6 +45,20 @@ jobs:
         with:
           name: PurpleGalaxy-Android-APK
           path: build/outputs/PurpleGalaxy.apk
+
+      - name: Publish GitHub Release v1.0.0
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: "Purple Galaxy v1.0.0 (Android APK)"
+          body: |
+            Open-world 3D planet-to-space rocket exploration game for Android (100% offline).
+
+            ### Install on Android
+            Download **PurpleGalaxy.apk** below and install it on your Android phone (Android 8.0+).
+          files: build/outputs/PurpleGalaxy.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   deploy-pages:
     runs-on: ubuntu-latest
