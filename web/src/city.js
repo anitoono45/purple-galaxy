@@ -165,7 +165,7 @@ export function createLivingCity(scene) {
           const q=(p-0.72)/0.28;
           x=THREE.MathUtils.lerp(center.x+43, hx, q);
           z=THREE.MathUtils.lerp(center.z+34, hz+8, q);
-          y=top+t.alt*(1-q)+top+4*q; heading=Math.PI;
+          y=top+t.alt*(1-q)+4*q; heading=Math.PI;
         }
         t.mesh.position.set(x,y,z); t.mesh.rotation.y=heading;
       }
