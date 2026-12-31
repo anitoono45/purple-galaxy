@@ -40,8 +40,8 @@ keytool -genkeypair -keystore "$KEYSTORE" -storepass android \
 
 mkdir -p build/outputs
 "$BUILD_TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-pass pass:android --key-pass pass:android \
-  --out build/outputs/PurpleGalaxy.apk "$OUT/aligned.apk"
-"$BUILD_TOOLS/apksigner" verify build/outputs/PurpleGalaxy.apk
+  --out build/outputs/AnitoGalaxy.apk "$OUT/aligned.apk"
+"$BUILD_TOOLS/apksigner" verify build/outputs/AnitoGalaxy.apk
 
-echo "Built and signed: build/outputs/PurpleGalaxy.apk"
-ls -lh build/outputs/PurpleGalaxy.apk
+echo "Built and signed: build/outputs/AnitoGalaxy.apk"
+ls -lh build/outputs/AnitoGalaxy.apk
