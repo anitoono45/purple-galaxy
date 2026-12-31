@@ -278,6 +278,11 @@ function querySurface(x, y, z) {
       return { y: b.center.y + b.radius + 0.5, body: b.name.toLowerCase(), gravity: b.gravity };
     }
   }
+  // Floating megacity deck has its own walkable collision surface.
+  const cityDeck = city.surfaceAt(x, z);
+  if (cityDeck !== null && y >= cityDeck - 16 && y <= cityDeck + 5) {
+    return { y: cityDeck, body: 'sky-city', gravity: 19.5 };
+  }
   // Check Aurelia home world + floating sky islands
   const r = Math.hypot(x, z);
   if (r < WORLD_RADIUS + 40 && y < 220) {
@@ -359,6 +364,7 @@ function animate() {
 
         player.mesh.position.x += vx * speed * dt;
         player.mesh.position.z += vz * speed * dt;
+        city.resolvePosition(player.mesh.position);
 
         const targetAngle = Math.atan2(vx, vz);
         let diff = targetAngle - player.mesh.rotation.y;
