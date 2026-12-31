@@ -1,13 +1,12 @@
-name: Build Android APK & Deploy Web
+name: Build Android APK and Deploy Web
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
-# Cancel outdated queued/running builds when a newer commit is pushed.
 concurrency:
-  group: purple-galaxy-${{ github.workflow }}-${{ github.ref }}
+  group: purple-galaxy-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -16,9 +15,10 @@ permissions:
   id-token: write
 
 jobs:
-  build-apk:
+  build-and-deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -36,7 +36,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-npm-
 
-      - name: Build offline 3D game bundle
+      - name: Install dependencies and build web game
         run: |
           npm install --no-audit --no-fund
           npm run build
@@ -48,19 +48,22 @@ jobs:
           java-version: '17'
 
       - name: Verify Android SDK
+        shell: bash
         run: |
-          test -d "$ANDROID_HOME/build-tools" || { echo "Android SDK build-tools not found"; exit 1; }
-          test -d "$ANDROID_HOME/platforms" || { echo "Android SDK platforms not found"; exit 1; }
+          test -d "$ANDROID_HOME/build-tools" || { echo "::error::Android SDK build-tools not found"; exit 1; }
+          test -d "$ANDROID_HOME/platforms" || { echo "::error::Android SDK platforms not found"; exit 1; }
           echo "Android SDK: $ANDROID_HOME"
           ls "$ANDROID_HOME/build-tools"
           ls "$ANDROID_HOME/platforms"
 
-      - name: Build & sign Android APK
+      - name: Build and verify Android APK
+        shell: bash
         run: |
           chmod +x build-apk.sh
           ./build-apk.sh
+          test -s build/outputs/PurpleGalaxy.apk
 
-      - name: Upload APK Artifact
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: PurpleGalaxy-Android-APK
@@ -68,35 +71,27 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Publish GitHub Release v1.0.0
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.0
-          name: "Purple Galaxy v1.0.0 (Android APK)"
+          name: Purple Galaxy v1.0.0 (Android APK)
           body: |
-            Open-world 3D planet-to-space rocket exploration game for Android (100% offline).
+            Open-world 3D planet-to-space rocket exploration game for Android.
 
-            ### Install on Android
-            Download **PurpleGalaxy.apk** below and install it on your Android phone (Android 8.0+).
+            Download PurpleGalaxy.apk from the release assets.
           files: build/outputs/PurpleGalaxy.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  deploy-pages:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Configure Pages
+      - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload Web Preview
+      - name: Upload web preview
         uses: actions/upload-pages-artifact@v3
         with:
           path: docs
 
-      - name: Deploy to GitHub Pages
+      - name: Deploy web preview
         id: deployment
         uses: actions/deploy-pages@v4
