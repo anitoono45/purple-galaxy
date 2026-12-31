@@ -42,12 +42,12 @@ jobs:
         run: |
           chmod +x build-apk.sh
           ./build-apk.sh
-          test -s build/outputs/PurpleGalaxy.apk
+          test -s build/outputs/AnitoGalaxy.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: ANITO-GALAXY-Android-APK
-          path: build/outputs/PurpleGalaxy.apk
+          path: build/outputs/AnitoGalaxy.apk
           if-no-files-found: error
           retention-days: 14
