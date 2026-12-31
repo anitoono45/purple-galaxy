@@ -1,59 +1,43 @@
-# Purple Galaxy
+# ANITO GALAXY
 
-An open-world **3D planet-to-space rocket exploration game** built for **Android** (native fullscreen APK with 100% offline 3D WebGL engine) and **Web** (GitHub Pages).
+A mobile-first, offline 3D open-world sci-fi exploration game. The Android app is packaged as a native fullscreen APK with a bundled Three.js/WebGL game engine. The project is built through GitHub Actions; no GitHub Pages deployment is required.
 
-Explore a lush alien planet freely on foot with a **jetpack**, soar through **layered drifting clouds**, step onto **floating sky islands**, board your **Starship Rocket**, and blast straight out of the atmosphere into **outer space** — no loading screens!
+## Current playable direction
 
-## Features
-- **Open World Planet (`Aurelia`)**: Rolling purple-teal hills, shimmering cosmic ocean, Starport Launchpad with control tower & radar, Luminous Crystal Grove, Coral Crater with glowing mushrooms, Ancient Ring Gate, and Twin Peaks Observatory.
-- **Living Cloud Layers**: Multi-tiered 3D stylized cloud decks & mist wisps you can fly right through — plus **4 landable Floating Sky Islands** suspended inside the clouds!
-- **Pilotable 3D Starship Rocket**:
-  - Articulated landing legs that retract on liftoff and deploy for landings.
-  - Dynamic plasma flame cone, side boosters, liftoff smoke rings, speed vignette, and **atmospheric re-entry plasma glow**.
-  - Intuitive arcade dual-thumb flight with **Launch / Thrust**, **Hyper Boost**, **Retro Brake / Hover**, and **Exit**.
-- **Seamless Outer Space (`Purple Galaxy`)**:
-  - Procedural purple-magenta nebula skybox and 3,600 twinkling multi-color stars.
-  - **Luna-V** (landable low-gravity cratered Moon with lunar flag & pad).
-  - **Ember World** (landable volcanic basalt plateau).
-  - **Amethyst Gas Giant** with giant translucent ice rings you can fly through.
-  - **Nova Orbital Station** (rotating sci-fi boost ring — fly through for speed surge + full fuel!).
-  - **Starlight Warp Gate**, tumbling **Asteroid Belt**, and orbiting **Comet**.
-- **20 Star Relics** hidden across ground biomes, sky islands, and space destinations.
-- **Procedural Web Audio** (100% offline adaptive planet wind, cloud whoosh, space synth pad, rocket roar, and pickup chimes).
-- **Native Android Shell**: Immersive fullscreen landscape WebView with hardware acceleration, notch support, keep-screen-on, and haptic vibration feedback.
+The current development milestone introduces a floating megacity district above the planet:
 
-## Android Controls
-- **Left Virtual Joystick**: Walk/run (on foot) or steer rocket yaw & pitch (in flight).
-- **Drag Right Screen**: Orbit camera freely 360°.
-- **On Foot**: Hold `JUMP / JET` to jump and activate jetpack • Tap `BOARD ROCKET` near the ship.
-- **In Rocket**: Hold `LAUNCH / THRUST` to fly • Hold `BOOST` for hyper speed • Hold `BRAKE` to hover/land • Tap `EXIT` when landed or slow near a pad.
-- **Top Rocket Icon**: Recall back to your rocket (or launchpad when flying).
+- A large suspended city platform with a layered mechanical underside and illuminated perimeter.
+- 28 procedural glass-and-metal towers with rooftop beacons and marked entrance doors.
+- Solid tower collision volumes so the player cannot walk through building geometry.
+- Aerial terminal with a visible hangar entrance.
+- Walking citizens, uniformed service workers carrying cargo, and autonomous cargo drones.
+- Flying air taxis following elevated traffic lanes and approaching the terminal.
+- Mobile joystick, touch action controls, camera drag, and existing exploration/rocket systems.
 
-## Desktop Controls
-- `WASD` / `Arrow Keys`: Move or steer rocket
-- Mouse drag: Orbit camera
-- `Space`: Jump / Jetpack / Thrust
-- `Shift`: Sprint / Hyper Boost
-- `Q` or `C`: Retro Brake
-- `E`: Board / Exit Rocket
+The city is generated locally at runtime. It does not download external 3D assets.
 
-## Download Android APK
-Every push to `main` builds a ready-to-install APK via GitHub Actions (and releases include a direct APK download):
-1. Open the **Actions** tab (or **Releases**) in this repository.
-2. Select the latest **Build Android APK & Deploy Web** workflow run.
-3. Download **`PurpleGalaxy-Android-APK`** and install `PurpleGalaxy.apk` on your Android phone.
+## Important development note
 
-## Play Online
-Enable **Settings → Pages → GitHub Actions** to play directly in your browser at:
-`https://anitoono45.github.io/purple-galaxy/`
+This is an early playable prototype, not a finished AAA or Unreal Engine game. It uses Three.js/WebGL to keep the Android APK build practical and offline. Visual quality, city scale, NPC schedules, vehicle docking, interiors, and performance will be improved in later milestones. The current doorways are marked entrances; full enterable building interiors are not implemented yet.
 
-## Build Locally
+## Android APK build
+
+Every push to `main` runs the Android-only workflow:
+
+1. Install Node dependencies and bundle the offline 3D game.
+2. Build and sign the Android APK using the Android SDK.
+3. Upload `AnitoGalaxy.apk` as the `ANITO-GALAXY-Android-APK` workflow artifact.
+
+To download it, open the repository's **Actions** tab, select the latest successful **Build ANITO GALAXY Android APK** run, and download its artifact.
+
+## Build locally
+
+Requirements: Node.js 22, JDK 17+, and Android SDK build-tools.
+
 ```bash
-# 1. Bundle offline 3D game to docs/ and Android assets/www/
 npm install
 npm run build
-
-# 2. Fast zero-dependency APK build (JDK 17+ & Android SDK build-tools)
 ./build-apk.sh
 ```
-The signed APK will be generated at `build/outputs/PurpleGalaxy.apk`. You can also open the project directly in Android Studio (Gradle project included).
+
+The signed APK is generated at `build/outputs/AnitoGalaxy.apk`.
