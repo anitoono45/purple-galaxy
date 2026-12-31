@@ -3,6 +3,7 @@ import { createAtmosphereSky, buildHomeWorld, OCEAN_LEVEL, PAD_POS, WORLD_RADIUS
 import { buildSpace } from './space.js';
 import { createAstronaut, createParticlePool, createRelics, createRocket } from './entities.js';
 import { createAudio } from './audio.js';
+import { createLivingCity } from './city.js';
 import { createControls } from './controls.js';
 
 // === RENDERER & SCENE ===
@@ -47,6 +48,7 @@ scene.add(rimLight);
 const { sky, mat: skyMat } = createAtmosphereSky();
 scene.add(sky);
 const world = buildHomeWorld(scene);
+const city = createLivingCity(scene);
 const space = buildSpace(scene);
 const particles = createParticlePool(scene, 260);
 const relicsCtrl = createRelics(scene, world, space);
@@ -304,6 +306,7 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   elapsed += dt;
+  city.update(elapsed, dt);
 
   const ctrl = controls.sample();
   const { dx, dy, jumpPressed, actionPressed } = controls.consumeDeltas();
