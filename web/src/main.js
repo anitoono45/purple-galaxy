@@ -9,40 +9,45 @@ import { createControls } from './controls.js';
 // === RENDERER & SCENE ===
 const root = document.getElementById('game-root');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0c0521);
-scene.fog = new THREE.FogExp2(0x4b2b8a, 0.0022);
+scene.background = new THREE.Color(0x1c0b3d);
+scene.fog = new THREE.FogExp2(0x7a3fd1, 0.00135);
 
-const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.25, 3600);
+const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.25, 4600);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.34;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 root.appendChild(renderer.domElement);
 
 // === LIGHTING ===
-const hemiLight = new THREE.HemisphereLight(0xd9c6ff, 0x2a1852, 1.65);
+const hemiLight = new THREE.HemisphereLight(0xe9d5ff, 0x3a2066, 1.95);
 scene.add(hemiLight);
 
-const sunLight = new THREE.DirectionalLight(0xffe9ff, 2.35);
+const sunLight = new THREE.DirectionalLight(0xfff0d6, 2.9);
 sunLight.position.set(-65, 115, -90);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(1024, 1024);
+sunLight.shadow.mapSize.set(1536, 1536);
 sunLight.shadow.camera.near = 10;
-sunLight.shadow.camera.far = 320;
-const sBound = 95;
+sunLight.shadow.camera.far = 380;
+const sBound = 125;
 sunLight.shadow.camera.left = -sBound;
 sunLight.shadow.camera.right = sBound;
 sunLight.shadow.camera.top = sBound;
 sunLight.shadow.camera.bottom = -sBound;
 scene.add(sunLight);
+scene.add(sunLight.target);
 
-const rimLight = new THREE.DirectionalLight(0x52d4ff, 0.85);
+const rimLight = new THREE.DirectionalLight(0x52d4ff, 1.0);
 rimLight.position.set(80, 40, 120);
 scene.add(rimLight);
+
+const magentaFill = new THREE.DirectionalLight(0xff6ad5, 0.55);
+magentaFill.position.set(-120, 30, 90);
+scene.add(magentaFill);
 
 // === WORLD, CLOUDS, SKY & OUTER SPACE ===
 const { sky, mat: skyMat } = createAtmosphereSky();
@@ -50,8 +55,12 @@ scene.add(sky);
 const world = buildHomeWorld(scene);
 const city = createLivingCity(scene);
 const space = buildSpace(scene);
-const particles = createParticlePool(scene, 260);
-const relicsCtrl = createRelics(scene, world, space);
+const particles = createParticlePool(scene, 420);
+const relicsCtrl = createRelics(scene, world, space, city);
+
+// Fast-travel portal loop: ground pads (world) + Sky City pad, cycling in order.
+const teleportPads = [...world.teleportPads, city.teleportPad];
+let teleportCooldown = 0;
 
 // === ENTITIES ===
 const player = createAstronaut();
@@ -84,6 +93,11 @@ const spdVal = document.getElementById('spd-val');
 const relicVal = document.getElementById('relic-val');
 const fuelLabel = document.getElementById('fuel-label');
 const fuelFill = document.getElementById('fuel-fill');
+
+const minimapEl = document.getElementById('minimap');
+const minimapCtx = minimapEl ? minimapEl.getContext('2d') : null;
+const victoryTotalEl = document.getElementById('victory-total');
+if (victoryTotalEl) victoryTotalEl.textContent = String(relicsCtrl.total);
 
 const actionPrompt = document.getElementById('action-prompt');
 const boardBtn = document.getElementById('board-btn');
@@ -138,6 +152,101 @@ function showToast(msg, dur = 2.4) {
 function updateRelicHUD() {
   relicVal.textContent = `${collected} / ${relicsCtrl.total}`;
 }
+updateRelicHUD();
+
+// === MINIMAP (north-up canvas: relics, portals, rocket, landmarks) ===
+function drawMinimap(activePos) {
+  if (!minimapCtx) return;
+  const ctx = minimapCtx;
+  const cw = minimapEl.width, ch = minimapEl.height, c = cw / 2;
+  const inSpaceMap = activePos.y > 215;
+  const range = inSpaceMap ? 1150 : (currentBody === 'aurelia' || currentBody === 'sky-city' ? 340 : 175);
+  const px = (wx) => c + ((wx - activePos.x) / range) * cw;
+  const py = (wz) => c + ((wz - activePos.z) / range) * ch;
+
+  ctx.clearRect(0, 0, cw, ch);
+  ctx.save();
+  ctx.beginPath(); ctx.arc(c, c, c - 1, 0, Math.PI * 2); ctx.clip();
+  const g = ctx.createRadialGradient(c, c, 8, c, c, c);
+  g.addColorStop(0, inSpaceMap ? '#2a1160' : '#3d1a78');
+  g.addColorStop(1, '#140830');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, cw, ch);
+
+  // Range rings + north marker
+  ctx.strokeStyle = 'rgba(140,220,255,0.25)';
+  ctx.lineWidth = 1;
+  for (const rr of [0.33, 0.66, 0.98]) { ctx.beginPath(); ctx.arc(c, c, c * rr, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.fillStyle = '#9ee8ff';
+  ctx.font = 'bold 10px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('N', c, 12);
+
+  // Aurelia island outline (ground map only)
+  if (!inSpaceMap && (currentBody === 'aurelia' || currentBody === 'sky-city')) {
+    ctx.beginPath();
+    ctx.arc(px(0), py(0), (WORLD_RADIUS / range) * cw, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,150,225,0.55)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // Sky City block
+    const cityR = (city.radius / range) * cw;
+    if (px(city.center.x) > -cityR && px(city.center.x) < cw + cityR) {
+      ctx.fillStyle = 'rgba(255,95,210,0.35)';
+      ctx.beginPath(); ctx.arc(px(city.center.x), py(city.center.z), Math.max(3, cityR), 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // Uncollected relics
+  ctx.fillStyle = '#54f0ff';
+  for (const r of relicsCtrl.relics) {
+    if (r.collected) continue;
+    const x = px(r.mesh.position.x), y = py(r.mesh.position.z);
+    if (x < 0 || x > cw || y < 0 || y > ch) continue;
+    ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI * 2); ctx.fill();
+  }
+  // Portal pads (gold rings)
+  for (const pad of teleportPads) {
+    const x = px(pad.pos.x), y = py(pad.pos.z);
+    if (x < -4 || x > cw + 4 || y < -4 || y > ch + 4) continue;
+    ctx.strokeStyle = '#ffd470'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(x, y, 3.4, 0, Math.PI * 2); ctx.stroke();
+  }
+  // Celestial landmarks
+  for (const lm of space.landmarks) {
+    const x = px(lm.pos.x), y = py(lm.pos.z);
+    if (x < -6 || x > cw + 6 || y < -6 || y > ch + 6) continue;
+    ctx.fillStyle = lm.color;
+    ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
+  }
+  // Rocket marker (on foot)
+  if (mode === 'foot') {
+    const x = px(rocket.mesh.position.x), y = py(rocket.mesh.position.z);
+    if (x >= 0 && x <= cw && y >= 0 && y <= ch) {
+      ctx.font = '11px sans-serif';
+      ctx.fillText('🚀', x, y + 4);
+    }
+  }
+  ctx.restore();
+
+  // Player / rocket heading wedge in the centre
+  ctx.save();
+  ctx.translate(c, c);
+  let heading = -camYaw;
+  if (mode === 'rocket') {
+    heading = rocketVel.lengthSq() > 4
+      ? Math.atan2(rocketVel.x, -rocketVel.z)
+      : Math.atan2(-Math.sin(rocketYaw), Math.cos(rocketYaw));
+  } else {
+    heading = Math.atan2(Math.sin(camYaw), -Math.cos(camYaw));
+  }
+  ctx.rotate(heading);
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(0, -6); ctx.lineTo(4.5, 5); ctx.lineTo(-4.5, 5); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+let minimapFrame = 0;
 
 function setMode(nextMode) {
   mode = nextMode;
@@ -194,7 +303,7 @@ document.getElementById('play-btn').addEventListener('click', () => {
   menuEl.classList.add('hidden');
   hudEl.classList.remove('hidden');
   controlsEl.classList.remove('hidden');
-  showToast('EXPLORE FREELY OR BOARD THE ROCKET', 3.0);
+  showToast('EXPLORE FREELY! STEP ON GOLD PORTALS TO FAST-TRAVEL', 3.4);
 });
 
 document.getElementById('pause-btn').addEventListener('click', () => {
@@ -322,6 +431,12 @@ function animate() {
   }
 
   let activePos = mode === 'rocket' ? rocket.mesh.position : player.mesh.position;
+
+  // Shadow-casting sun follows the explorer so the whole expanded world stays lit
+  sunLight.position.set(activePos.x - 65, activePos.y + 115, activePos.z - 90);
+  sunLight.target.position.copy(activePos);
+  sunLight.target.updateMatrixWorld();
+
   let activeSpeed = 0;
   let activeThrust = 0;
   let activeBoost = false;
@@ -342,6 +457,7 @@ function animate() {
   } else if (gameState === 'playing') {
     boostCooldown = Math.max(0, boostCooldown - dt);
     gateCooldown = Math.max(0, gateCooldown - dt);
+    teleportCooldown = Math.max(0, teleportCooldown - dt);
 
     if (mode === 'foot') {
       // Camera drag look
@@ -349,7 +465,7 @@ function animate() {
       camPitch = THREE.MathUtils.clamp(camPitch + dy * 0.0042, -0.25, 1.15);
 
       const moveLen = Math.hypot(ctrl.moveX, ctrl.moveY);
-      const speed = (ctrl.sprintHeld ? 16.5 : 11.2) * Math.min(1, moveLen);
+      const speed = (ctrl.sprintHeld ? 21 : 13) * Math.min(1, moveLen);
 
       if (moveLen > 0.06) {
         // Move relative to camera horizontal direction
@@ -408,8 +524,8 @@ function animate() {
         audio.playJump();
         audio.vibrate(12);
       } else if (wantsJump && !playerGrounded && jetFuel > 1) {
-        playerVel.y = Math.min(playerVel.y + 34 * dt, 18);
-        jetFuel = Math.max(0, jetFuel - 28 * dt);
+        playerVel.y = Math.min(playerVel.y + 42 * dt, 23);
+        jetFuel = Math.max(0, jetFuel - 22 * dt);
         activeThrust = 0.35;
         player.setJetpack(true, elapsed);
         if (Math.random() < 0.7) {
@@ -428,7 +544,7 @@ function animate() {
         }
       } else {
         player.setJetpack(false, elapsed);
-        jetFuel = Math.min(100, jetFuel + (playerGrounded ? 42 : 8) * dt);
+        jetFuel = Math.min(100, jetFuel + (playerGrounded ? 55 : 12) * dt);
       }
 
       playerVel.y -= gravity * dt;
@@ -441,6 +557,32 @@ function animate() {
         playerGrounded = true;
       } else if (player.mesh.position.y > floorY + 0.15) {
         playerGrounded = false;
+      }
+
+      // Fast-travel: step onto a gold portal ring to hop to the next destination!
+      if (playerGrounded && teleportCooldown <= 0) {
+        for (let pi = 0; pi < teleportPads.length; pi++) {
+          const pad = teleportPads[pi];
+          const dxP = player.mesh.position.x - pad.pos.x;
+          const dzP = player.mesh.position.z - pad.pos.z;
+          if (Math.hypot(dxP, dzP) < 2.7 && Math.abs(player.mesh.position.y - pad.pos.y) < 3.5) {
+            const dest = teleportPads[(pi + 1) % teleportPads.length];
+            teleportCooldown = 2.5;
+            player.mesh.position.set(dest.pos.x + 5.5, dest.pos.y + 0.6, dest.pos.z + 2);
+            if (dest.name === 'SKY CITY') currentBody = 'sky-city';
+            playerVel.set(0, 0, 0);
+            playerGrounded = true;
+            audio.playBoostGate();
+            audio.vibrate(35);
+            showToast(`🌀 PORTAL → ${dest.name}`, 2.6);
+            for (let k = 0; k < 16; k++) {
+              particles.spawn(dest.pos.x + 5.5, dest.pos.y + 1.2, dest.pos.z + 2,
+                (Math.random() - 0.5) * 10, Math.random() * 8, (Math.random() - 0.5) * 10,
+                0.7, 0.7, 0xffd470, 1.3);
+            }
+            break;
+          }
+        }
       }
 
       // Gentle bounce out of deep ocean
@@ -523,7 +665,7 @@ function animate() {
           audio.vibrate(40);
           showToast('LIFTOFF! 🚀', 2.0);
         }
-        const accel = boosting ? 95 : 44;
+        const accel = boosting ? 115 : 54;
         rocketVel.addScaledVector(forwardVec, accel * dt);
         activeThrust = boosting ? 1.0 : 0.78;
         activeBoost = boosting;
@@ -594,7 +736,7 @@ function animate() {
       }
 
       // Speed cap
-      const maxSpd = boosting || boostCooldown > 0 ? 155 : 92;
+      const maxSpd = boosting || boostCooldown > 0 ? 200 : 122;
       if (rocketVel.length() > maxSpd) rocketVel.setLength(maxSpd);
 
       // Move rocket
@@ -648,6 +790,22 @@ function animate() {
         audio.playBoostGate();
         audio.vibrate(35);
         showToast('⚡ NOVA STATION BOOST!');
+      }
+
+      // Biome boost rings: fly through for a fuel refill + surge!
+      if (gateCooldown <= 0) {
+        for (const br of world.boostRings) {
+          if (rocket.mesh.position.distanceTo(br.pos) < 8.5) {
+            gateCooldown = 2.5;
+            boostCooldown = 2.2;
+            rocketFuel = 100;
+            rocketVel.addScaledVector(forwardVec, 55);
+            audio.playBoostGate();
+            audio.vibrate(30);
+            showToast('◎ BOOST RING! FUEL REFILLED');
+            break;
+          }
+        }
       }
 
       // Deep Space Starlight Warp Gate!
@@ -745,12 +903,13 @@ function animate() {
   sky.visible = atmFactor > 0.01;
 
   // Dynamic fog thickens softly right inside the cloud deck, vanishes in space!
+  // (Lighter than before so the bigger world stays visible from peaks & orbit)
   if (atmFactor < 0.03) {
     scene.fog.density = 0;
   } else {
-    const cloudFogBoost = inCloud ? 0.0028 : 0;
-    scene.fog.density = atmFactor * (0.002 + cloudFogBoost);
-    scene.fog.color.setHex(inCloud ? 0x9f7fd9 : 0x4b2b8a);
+    const cloudFogBoost = inCloud ? 0.002 : 0;
+    scene.fog.density = atmFactor * (0.00125 + cloudFogBoost);
+    scene.fog.color.setHex(inCloud ? 0xc084fc : 0x7a3fd1);
   }
 
   // Update world, space, relics, particles
@@ -785,7 +944,15 @@ function animate() {
     let zoneText = 'AURELIA';
     let subText = 'SURFACE';
     let dotCol = '#5ef6ff';
-    if (currentBody === 'luna' && activePos.distanceTo(space.moonPos) < space.moonRadius + 45) {
+    if (currentBody === 'sky-city') {
+      zoneText = 'SKY CITY';
+      subText = 'FLOATING MEGACITY';
+      dotCol = '#ff5fd2';
+    } else if (currentBody === 'prism-9' && activePos.distanceTo(space.prismPos) < space.prismRadius + 45) {
+      zoneText = 'PRISM-9';
+      subText = 'CRYSTAL PLANETOID';
+      dotCol = '#ffd470';
+    } else if (currentBody === 'luna' && activePos.distanceTo(space.moonPos) < space.moonRadius + 45) {
       zoneText = 'LUNA-V';
       subText = 'LOW GRAVITY MOON';
       dotCol = '#a8e6ff';
@@ -841,6 +1008,7 @@ function animate() {
       const distTxt = dist >= 1000 ? `${(dist / 1000).toFixed(1)}km` : `${Math.round(dist)}m`;
       wp.nameEl.textContent = `${wp.lm.name} · ${distTxt}`;
     }
+    if (minimapCtx && (++minimapFrame % 5 === 0)) drawMinimap(activePos);
   } else {
     for (const wp of wpNodes) wp.el.style.display = 'none';
   }

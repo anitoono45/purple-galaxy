@@ -47,6 +47,10 @@
         <button id="pause-btn" class="icon-btn" title="Pause" aria-label="Pause">Ⅱ</button>
       </div>
     </div>
+    <div class="minimap-wrap" title="Minimap: cyan dots = relics, gold rings = portals">
+      <canvas id="minimap" width="132" height="132"></canvas>
+      <small>MAP</small>
+    </div>
   </div>
 
   <!-- Center Toast Notification -->
@@ -100,14 +104,16 @@
   <!-- Title Overlay (Transparent over live rotating 3D launchpad!) -->
   <div id="menu" class="overlay">
     <div class="title-card">
-      <div class="eyebrow">FLOATING MEGACITY // OPEN WORLD</div>
+      <div class="eyebrow">VIBRANT OPEN WORLD // EXPANDED GALAXY</div>
       <h1>ANITO <span>GALAXY</span></h1>
-      <p>Explore a vast floating megacity above the planet. Walk among towering arcologies, meet city workers, watch autonomous air taxis, and discover the skyline.</p>
+      <p>Roam a huge neon planet and its floating Sky City! Wander crystal groves, coral villages and prism mesas, hop between 12 sky islands, fast-travel through gold portals, then blast off to three landable worlds in deep space.</p>
       <div class="feature-chips">
-        <span>🌄 Alien Worlds</span>
-        <span>🏙 Living City</span>
-        <span>🚕 Flying Traffic</span>
-        <span>🪐 Landable Moons</span>
+        <span>🌈 Expanded Planet</span>
+        <span>🏙 Sky City</span>
+        <span>🌀 Portal Fast-Travel</span>
+        <span>🏝️ 12 Sky Islands</span>
+        <span>💎 Prism-9 Planet</span>
+        <span>🗺️ Live Minimap</span>
       </div>
       <button id="play-btn" class="play-cta">LAUNCH GAME <span>→</span></button>
       <div class="controls-hint">Mobile: Left stick • Drag right to look • Hold buttons<br>Desktop: WASD • Drag mouse • Space / Shift / E</div>
@@ -130,8 +136,8 @@
   <div id="victory-overlay" class="overlay hidden">
     <div class="title-card compact">
       <div class="eyebrow">GALAXY EXPLORED</div>
-      <h1>ALL 20 <span>FOUND!</span></h1>
-      <p>You conquered Aurelia, the sky islands, and the ANITO GALAXY. Keep exploring freely anytime!</p>
+      <h1>ALL <span id="victory-total">20</span> <span>FOUND!</span></h1>
+      <p>You conquered Aurelia, Sky City, the sky islands, Prism-9 and deep space. Keep exploring freely anytime!</p>
       <div class="pause-actions">
         <button id="keep-playing-btn" class="play-cta">KEEP EXPLORING</button>
         <button id="restart-btn" class="ghost-btn">NEW EXPEDITION</button>

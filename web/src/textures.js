@@ -70,14 +70,16 @@ export function createLaunchpadTexture() {
     ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
   }
 
-  // Outer hazard ring
-  ctx.beginPath();
-  ctx.arc(cx, cy, 224, 0, Math.PI * 2);
-  ctx.strokeStyle = '#ffcb6b';
-  ctx.lineWidth = 20;
-  ctx.setLineDash([28, 18]);
-  ctx.stroke();
-  ctx.setLineDash([]);
+  // Outer hazard ring — rainbow segments so the pad pops from orbit
+  const ringCols = ['#ff5fd2', '#ffcb6b', '#52f0ff', '#7dff6a', '#b86eff', '#ff8a5c'];
+  for (let s = 0; s < 24; s++) {
+    const a0 = (s / 24) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 224, a0, a0 + (Math.PI * 2) / 24 * 0.72);
+    ctx.strokeStyle = ringCols[s % ringCols.length];
+    ctx.lineWidth = 20;
+    ctx.stroke();
+  }
 
   // Inner dark deck
   ctx.beginPath();
@@ -122,12 +124,18 @@ export function createTerrainDetailTexture() {
   const rand = seeded(101);
   ctx.fillStyle = '#e8e4f5';
   ctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 1600; i++) {
+  const sprinkles = ['235,230,255', '255,150,225', '120,240,255', '255,215,140', '150,255,190'];
+  for (let i = 0; i < 2200; i++) {
     const x = rand() * 256;
     const y = rand() * 256;
     const r = 1 + rand() * 4;
-    const v = 200 + Math.floor(rand() * 55);
-    ctx.fillStyle = `rgba(${v},${v - 10},${Math.min(255, v + 12)},0.25)`;
+    if (rand() < 0.16) {
+      const c = sprinkles[Math.floor(rand() * sprinkles.length)];
+      ctx.fillStyle = `rgba(${c},0.5)`;
+    } else {
+      const v = 200 + Math.floor(rand() * 55);
+      ctx.fillStyle = `rgba(${v},${v - 10},${Math.min(255, v + 12)},0.25)`;
+    }
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
@@ -158,9 +166,10 @@ export function createNebulaTexture() {
   ctx.rotate(-0.28);
   const band = ctx.createLinearGradient(0, -140, 0, 140);
   band.addColorStop(0, 'rgba(90, 20, 160, 0)');
-  band.addColorStop(0.35, 'rgba(130, 50, 210, 0.28)');
-  band.addColorStop(0.5, 'rgba(200, 95, 255, 0.36)');
-  band.addColorStop(0.65, 'rgba(70, 150, 240, 0.22)');
+  band.addColorStop(0.3, 'rgba(170, 60, 255, 0.5)');
+  band.addColorStop(0.5, 'rgba(255, 120, 235, 0.55)');
+  band.addColorStop(0.62, 'rgba(80, 200, 255, 0.42)');
+  band.addColorStop(0.78, 'rgba(255, 190, 90, 0.28)');
   band.addColorStop(1, 'rgba(40, 10, 90, 0)');
   ctx.fillStyle = band;
   ctx.fillRect(-700, -160, 1400, 320);
@@ -168,13 +177,15 @@ export function createNebulaTexture() {
 
   // Colorful nebula clouds
   const colors = [
-    'rgba(182, 72, 255, 0.20)',
-    'rgba(255, 88, 196, 0.16)',
-    'rgba(66, 214, 255, 0.14)',
-    'rgba(120, 82, 255, 0.20)',
-    'rgba(255, 192, 110, 0.08)',
+    'rgba(190, 70, 255, 0.38)',
+    'rgba(255, 80, 205, 0.32)',
+    'rgba(60, 220, 255, 0.28)',
+    'rgba(130, 90, 255, 0.36)',
+    'rgba(255, 195, 100, 0.20)',
+    'rgba(90, 255, 200, 0.20)',
+    'rgba(255, 120, 80, 0.16)',
   ];
-  for (let i = 0; i < 65; i++) {
+  for (let i = 0; i < 95; i++) {
     const x = rand() * 1024;
     const y = rand() * 512;
     const r = 45 + rand() * 120;
@@ -207,7 +218,7 @@ export function createGasGiantTexture() {
   const ctx = c.getContext('2d');
   const rand = seeded(2025);
 
-  const palette = ['#2d1358', '#5f2b9c', '#9b48db', '#d978f7', '#6a58e8', '#3c1e74', '#f2a7ff', '#4e247d'];
+  const palette = ['#3a1670', '#7a33c4', '#c052ff', '#ff7ae0', '#4ecbff', '#8a5cff', '#ffb35c', '#4e247d', '#ff5c8a'];
   for (let y = 0; y < 256; y++) {
     const t = y / 256;
     const idx = Math.floor(Math.abs(Math.sin(t * Math.PI * 7 + Math.sin(t * 14) * 0.5)) * palette.length) % palette.length;
@@ -264,14 +275,18 @@ export function createMoonTexture() {
   const c = makeCanvas(512, 256);
   const ctx = c.getContext('2d');
   const rand = seeded(555);
-  ctx.fillStyle = '#9aa0c8';
+  const bgGrad = ctx.createLinearGradient(0, 0, 512, 256);
+  bgGrad.addColorStop(0, '#aab4e8');
+  bgGrad.addColorStop(0.5, '#c2a8e8');
+  bgGrad.addColorStop(1, '#8ac8e8');
+  ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, 512, 256);
 
-  for (let i = 0; i < 65; i++) {
+  for (let i = 0; i < 85; i++) {
     const x = rand() * 512;
     const y = rand() * 256;
     const r = 6 + rand() * 28;
-    ctx.fillStyle = rand() > 0.4 ? 'rgba(65, 68, 108, 0.36)' : 'rgba(205, 212, 248, 0.28)';
+    ctx.fillStyle = rand() > 0.4 ? 'rgba(90, 80, 160, 0.4)' : 'rgba(230, 220, 255, 0.32)';
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
@@ -303,9 +318,9 @@ export function createEmberTexture() {
   }
 
   // Glowing lava rivers
-  ctx.strokeStyle = 'rgba(255, 130, 48, 0.85)';
-  ctx.lineWidth = 3;
-  for (let i = 0; i < 16; i++) {
+  ctx.strokeStyle = 'rgba(255, 150, 50, 0.95)';
+  ctx.lineWidth = 5;
+  for (let i = 0; i < 22; i++) {
     let x = rand() * 512;
     let y = rand() * 256;
     ctx.beginPath();
@@ -330,9 +345,9 @@ export function createAureliaGlobeTexture() {
 
   // Deep luminous violet ocean
   const bg = ctx.createLinearGradient(0, 0, 0, 256);
-  bg.addColorStop(0, '#44358a');
-  bg.addColorStop(0.5, '#1d3268');
-  bg.addColorStop(1, '#322066');
+  bg.addColorStop(0, '#5a3fae');
+  bg.addColorStop(0.5, '#26509e');
+  bg.addColorStop(1, '#4a2a96');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 512, 256);
 
@@ -343,8 +358,9 @@ export function createAureliaGlobeTexture() {
     const rx = 18 + rand() * 52;
     const ry = 10 + rand() * 28;
     const g = ctx.createRadialGradient(x, y, 2, x, y, rx);
-    g.addColorStop(0, rand() > 0.35 ? '#7c4fd6' : '#3ed6c5');
-    g.addColorStop(0.7, '#513199');
+    const pick = rand();
+    g.addColorStop(0, pick > 0.66 ? '#ff7ad9' : pick > 0.33 ? '#3ee6d0' : '#9a5cff');
+    g.addColorStop(0.7, '#6a3fd0');
     g.addColorStop(1, 'rgba(81,49,153,0)');
     ctx.fillStyle = g;
     ctx.beginPath();
@@ -364,5 +380,53 @@ export function createAureliaGlobeTexture() {
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createPrismTexture() {
+  const c = makeCanvas(512, 256);
+  const ctx = c.getContext('2d');
+  const rand = seeded(909);
+  // Rainbow crystal world: horizontal bands of saturated crystal colours
+  const bands = ['#2b1a6b', '#7a3ff0', '#ff4fd8', '#ff9a3d', '#ffe066', '#4be08a', '#3dd6ff', '#5a4ae0', '#b45cff'];
+  const bh = 256 / bands.length;
+  bands.forEach((col, i) => { ctx.fillStyle = col; ctx.fillRect(0, i * bh, 512, bh + 1); });
+  // Faceted crystal sparkles
+  for (let i = 0; i < 220; i++) {
+    const x = rand() * 512, y = rand() * 256, r = 2 + rand() * 9;
+    ctx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.5)' : 'rgba(20,10,60,0.35)';
+    ctx.beginPath();
+    ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y);
+    ctx.closePath(); ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createCityDeckTexture() {
+  const c = makeCanvas(512, 512);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#26355c';
+  ctx.fillRect(0, 0, 512, 512);
+  // Neon street grid
+  ctx.lineWidth = 3;
+  for (let i = 0; i <= 512; i += 64) {
+    ctx.strokeStyle = i % 128 === 0 ? 'rgba(255,95,220,0.55)' : 'rgba(80,230,255,0.4)';
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+  }
+  // Glowing concentric plaza rings
+  const cols = ['#52f0ff', '#ff6ad5', '#ffd470', '#7dff6a'];
+  cols.forEach((col, i) => {
+    ctx.beginPath();
+    ctx.arc(256, 256, 200 - i * 42, 0, Math.PI * 2);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 6;
+    ctx.stroke();
+  });
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   return tex;
 }

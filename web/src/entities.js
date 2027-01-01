@@ -8,7 +8,7 @@ export function createAstronaut() {
   root.add(bodyPivot);
 
   const suitWhite = new THREE.MeshStandardMaterial({ color: 0xf1f0ff, roughness: 0.42, metalness: 0.08 });
-  const suitPurple = new THREE.MeshStandardMaterial({ color: 0x7a42db, roughness: 0.4, metalness: 0.25 });
+  const suitPurple = new THREE.MeshStandardMaterial({ color: 0xa855ff, emissive: 0x5a16b8, emissiveIntensity: 0.35, roughness: 0.4, metalness: 0.25 });
   const suitDark = new THREE.MeshStandardMaterial({ color: 0x261f47, roughness: 0.65 });
   const visorMat = new THREE.MeshStandardMaterial({
     color: 0x4df4ff,
@@ -205,6 +205,12 @@ export function createRocket() {
   const stripe1 = new THREE.Mesh(new THREE.CylinderGeometry(1.74, 1.82, 1.35, 20), purpleMat);
   stripe1.position.y = 8.4;
   bodyGroup.add(stripe1);
+  const stripeRainbow = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.86, 1.94, 0.5, 20),
+    new THREE.MeshStandardMaterial({ color: 0xff5fd2, emissive: 0xff2fae, emissiveIntensity: 0.5, roughness: 0.3 })
+  );
+  stripeRainbow.position.y = 5.6;
+  bodyGroup.add(stripeRainbow);
   const stripe2 = new THREE.Mesh(new THREE.CylinderGeometry(1.94, 2.0, 0.55, 20), goldMat);
   stripe2.position.y = 3.35;
   bodyGroup.add(stripe2);
@@ -258,11 +264,12 @@ export function createRocket() {
     sideFlames.push(sf);
   }
 
-  // Swept Delta Fins (3 around rocket)
+  // Swept Delta Fins (3 around rocket, rainbow colours!)
   const finGeo = new THREE.BoxGeometry(0.26, 3.6, 2.4);
+  const finMats = [0xff3fa4, 0xff9a3d, 0xb86eff].map((c) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.35, roughness: 0.3, metalness: 0.4 }));
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * Math.PI * 2 + Math.PI / 6;
-    const fin = new THREE.Mesh(finGeo, purpleMat);
+    const fin = new THREE.Mesh(finGeo, finMats[i]);
     fin.position.set(Math.sin(a) * 2.35, 3.1, Math.cos(a) * 2.35);
     fin.rotation.y = a;
     fin.castShadow = true;
@@ -461,7 +468,7 @@ export function createParticlePool(scene, maxCount = 240) {
   };
 }
 
-export function createRelics(scene, world, space) {
+export function createRelics(scene, world, space, city) {
   const relics = [];
   const gemGeo = new THREE.OctahedronGeometry(1.05, 0);
   const haloGeo = new THREE.TorusGeometry(1.5, 0.08, 8, 28);
@@ -477,6 +484,20 @@ export function createRelics(scene, world, space) {
     { x: -104, z: 34, ground: true, zone: 'Coral Crater' },
     { x: 34, z: 68, ground: true, zone: 'South Meadow' },
     { x: -72, z: -124, ground: true, zone: 'West Peak' },
+    // Expanded outer biomes (8 more surface relics)
+    { x: 165, z: 150, ground: true, zone: 'Prism Mesa' },
+    { x: -150, z: -145, ground: true, zone: 'Aurora Village' },
+    { x: -175, z: 125, ground: true, zone: 'Sunflower Valley' },
+    { x: 215, z: 55, ground: true, zone: 'Coral Coast' },
+    { x: 6, z: 205, ground: true, zone: 'South Shrine' },
+    { x: 30, z: -235, ground: true, zone: 'Aurora Peaks' },
+    { x: -104, z: 34, ground: true, yOffset: 7, zone: 'Coral Mushrooms' },
+    { x: 108, z: 8, ground: true, yOffset: 11, zone: 'Ring Gate Crown' },
+    // Sky City deck (plaza + terminal)
+    ...(city ? [
+      { x: city.center.x, y: city.top + 4.5, z: city.center.z, zone: 'Sky City Plaza', scale: 1.4, color: 0xff5fd2 },
+      { x: city.center.x + city.radius * 0.76, y: city.top + 5, z: city.center.z - 2, zone: 'Sky City Terminal', scale: 1.4, color: 0xffd470 },
+    ] : []),
     // Floating Sky Islands in the Clouds (4 relics!)
     ...world.floatingIslands.map((fi, idx) => ({
       x: fi.x,
@@ -494,6 +515,8 @@ export function createRelics(scene, world, space) {
     { x: space.giantPos.x + 210, y: space.giantPos.y - 30, z: space.giantPos.z - 120, zone: 'Outer Rings', scale: 2.8, color: 0x9b82ff },
     { x: space.gatePos.x, y: space.gatePos.y, z: space.gatePos.z, zone: 'Warp Gate', scale: 3.4, color: 0xffe07a },
     { x: 0, y: 200, z: 0, zone: 'High Orbit', scale: 2.2, color: 0x70f8ff },
+    { x: space.prismPos.x - 3, y: space.prismPos.y + space.prismRadius + 3, z: space.prismPos.z + 3, zone: 'Prism-9', scale: 1.6, color: 0xffd470 },
+    { x: space.prismPos.x + 14, y: space.prismPos.y + space.prismRadius + 6, z: space.prismPos.z - 10, zone: 'Prism Spires', scale: 1.5, color: 0xff5fd2 },
   ];
 
   specs.forEach((s, idx) => {
@@ -504,7 +527,7 @@ export function createRelics(scene, world, space) {
       new THREE.MeshStandardMaterial({
         color: colorHex,
         emissive: colorHex,
-        emissiveIntensity: 1.15,
+        emissiveIntensity: 1.55,
         metalness: 0.25,
         roughness: 0.15,
       })

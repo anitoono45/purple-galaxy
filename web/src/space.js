@@ -7,6 +7,7 @@ import {
   createMoonTexture,
   createNebulaTexture,
   createPlanetRingTexture,
+  createPrismTexture,
 } from './textures.js';
 
 function createFresnelHalo(radius, colorHex, power = 3.2, intensity = 0.95) {
@@ -63,8 +64,8 @@ export function buildSpace(scene) {
   nebula.renderOrder = -20;
   spaceGroup.add(nebula);
 
-  // === 3,600 MULTI-COLOR TWINKLING STARS ===
-  const starCount = 3600;
+  // === 6,500 MULTI-COLOR TWINKLING STARS ===
+  const starCount = 6500;
   const starPositions = new Float32Array(starCount * 3);
   const starColors = new Float32Array(starCount * 3);
   const cList = [
@@ -90,7 +91,7 @@ export function buildSpace(scene) {
   starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
   starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
   const starMat = new THREE.PointsMaterial({
-    size: 5.5,
+    size: 6.4,
     vertexColors: true,
     transparent: true,
     opacity: 0.9,
@@ -245,6 +246,99 @@ export function buildSpace(scene) {
   emberGroup.add(emberRing);
   spaceGroup.add(emberGroup);
 
+  // === PRISM-9 (Landable Rainbow Crystal Planetoid!) ===
+  const prismPos = new THREE.Vector3(430, 470, 300);
+  const prismRadius = 66;
+  const prismGroup = new THREE.Group();
+  prismGroup.position.copy(prismPos);
+  const prismMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(prismRadius, 42, 32),
+    new THREE.MeshStandardMaterial({
+      map: createPrismTexture(),
+      emissive: 0x7722cc,
+      emissiveIntensity: 0.5,
+      roughness: 0.35,
+      metalness: 0.3,
+    })
+  );
+  prismGroup.add(prismMesh);
+  const prismHalo = createFresnelHalo(prismRadius * 1.14, 0xffc95e, 2.9, 1.05);
+  prismGroup.add(prismHalo.mesh);
+  const prismPad = new THREE.Mesh(
+    new THREE.CylinderGeometry(13.5, 15.5, 2.2, 28),
+    new THREE.MeshStandardMaterial({ color: 0x3b2a6e, roughness: 0.4, metalness: 0.4 })
+  );
+  prismPad.position.set(0, prismRadius - 0.6, 0);
+  prismGroup.add(prismPad);
+  const prismRing = new THREE.Mesh(
+    new THREE.TorusGeometry(11.8, 0.28, 8, 36),
+    new THREE.MeshBasicMaterial({ color: 0x54f0ff })
+  );
+  prismRing.rotation.x = Math.PI / 2;
+  prismRing.position.set(0, prismRadius + 0.6, 0);
+  prismGroup.add(prismRing);
+  // Crystal spires sprouting around the landing pad
+  const prismSpireCols = [0xff5fd2, 0x54f0ff, 0xffd470, 0x7dff6a, 0xff8a5c, 0xb86eff];
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    const col = prismSpireCols[i % prismSpireCols.length];
+    const spire = new THREE.Mesh(
+      new THREE.ConeGeometry(1.2 + (i % 3) * 0.5, 6 + (i % 4) * 2.2, 6),
+      new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.9, roughness: 0.2 })
+    );
+    const rr = 16 + (i % 3) * 7;
+    spire.position.set(Math.cos(a) * rr, prismRadius - 4 + (i % 4), Math.sin(a) * rr);
+    spire.rotation.set(Math.sin(a) * 0.25, 0, Math.cos(a) * 0.25);
+    prismGroup.add(spire);
+  }
+  spaceGroup.add(prismGroup);
+
+  // === GUIDE RINGS tracing the flight lanes to stations & moons ===
+  const routeRings = [];
+  {
+    const lanes = [
+      { from: new THREE.Vector3(0, 235, 0), to: new THREE.Vector3(195, 365, -170), col: 0x54f0ff },
+      { from: new THREE.Vector3(0, 235, 0), to: new THREE.Vector3(-290, 410, -260), col: 0xff5fd2 },
+      { from: new THREE.Vector3(195, 365, -170), to: new THREE.Vector3(430, 470, 300), col: 0xffd470 },
+    ];
+    for (const lane of lanes) {
+      for (const f of [0.28, 0.52, 0.76]) {
+        const p = lane.from.clone().lerp(lane.to, f);
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(11, 0.5, 8, 36),
+          new THREE.MeshBasicMaterial({ color: lane.col, transparent: true, opacity: 0.75 })
+        );
+        ring.position.copy(p);
+        ring.lookAt(lane.to);
+        spaceGroup.add(ring);
+        routeRings.push(ring);
+      }
+    }
+  }
+
+  // === DISTANT DECORATIVE PLANETOIDS (colourful landmarks on the horizon) ===
+  {
+    const specs = [
+      { p: [720, 620, 420], r: 20, c: 0x2ec8b8 },
+      { p: [-760, 560, 380], r: 26, c: 0xff8a5c },
+      { p: [300, 700, -900], r: 17, c: 0xff5fd2 },
+      { p: [-480, 740, -520], r: 22, c: 0x7dff6a },
+      { p: [820, 420, -380], r: 14, c: 0xffd470 },
+      { p: [-180, 620, 860], r: 24, c: 0x4e9bff },
+    ];
+    for (const s of specs) {
+      const m = new THREE.Mesh(
+        new THREE.SphereGeometry(s.r, 24, 18),
+        new THREE.MeshStandardMaterial({ color: s.c, emissive: s.c, emissiveIntensity: 0.35, roughness: 0.6 })
+      );
+      m.position.set(...s.p);
+      spaceGroup.add(m);
+      const halo = createFresnelHalo(s.r * 1.18, s.c, 3.2, 0.7);
+      halo.mesh.position.set(...s.p);
+      spaceGroup.add(halo.mesh);
+    }
+  }
+
   // === NOVA ORBITAL STATION (Rotating Sci-Fi Ring + Boost Gate!) ===
   const stationPos = new THREE.Vector3(195, 365, -170);
   const stationGroup = new THREE.Group();
@@ -262,9 +356,9 @@ export function buildSpace(scene) {
 
   // Solar panel wings
   const solarMat = new THREE.MeshStandardMaterial({
-    color: 0x2244aa,
-    emissive: 0x163880,
-    emissiveIntensity: 0.45,
+    color: 0x2a66ff,
+    emissive: 0x2244cc,
+    emissiveIntensity: 0.75,
     metalness: 0.8,
     roughness: 0.2,
   });
@@ -357,6 +451,19 @@ export function buildSpace(scene) {
   cometGroup.add(cometTail);
   spaceGroup.add(cometGroup);
 
+  // Second, pink comet on a wider orbit
+  const comet2Group = new THREE.Group();
+  const comet2Head = new THREE.Mesh(new THREE.SphereGeometry(4, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffe0f8 }));
+  comet2Group.add(comet2Head);
+  const comet2Tail = new THREE.Mesh(
+    new THREE.ConeGeometry(6, 90, 12, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xff6ad5, transparent: true, opacity: 0.8, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  comet2Tail.rotation.x = Math.PI / 2;
+  comet2Tail.position.z = 45;
+  comet2Group.add(comet2Tail);
+  spaceGroup.add(comet2Group);
+
   // === BRIGHT COSMIC SUN (distant landmark light source) ===
   const sunSprite = new THREE.Sprite(
     new THREE.SpriteMaterial({
@@ -378,6 +485,8 @@ export function buildSpace(scene) {
     { name: 'LUNA-V', pos: new THREE.Vector3(moonPos.x, moonPos.y + moonRadius + 6, moonPos.z), color: '#9ee8ff', radius: moonRadius, padY: moonPos.y + moonRadius + 0.5 },
     { name: 'AMETHYST', pos: giantPos.clone(), color: '#e879ff', radius: giantRadius },
     { name: 'EMBER', pos: new THREE.Vector3(emberPos.x, emberPos.y + emberRadius + 6, emberPos.z), color: '#ff9d5c', radius: emberRadius, padY: emberPos.y + emberRadius + 0.5 },
+    { name: 'PRISM-9', pos: new THREE.Vector3(prismPos.x, prismPos.y + prismRadius + 6, prismPos.z), color: '#ffd470', radius: prismRadius, padY: prismPos.y + prismRadius + 0.5 },
+    { name: 'SKY CITY', pos: new THREE.Vector3(152, 46, -88), color: '#ff5fd2', spaceOnly: false },
     { name: 'NOVA STN', pos: stationPos.clone(), color: '#5ef6ff', radius: 30 },
     { name: 'WARP GATE', pos: gatePos.clone(), color: '#a5b4fc', radius: 54 },
   ];
@@ -386,6 +495,7 @@ export function buildSpace(scene) {
   const landableBodies = [
     { name: 'LUNA-V', center: moonPos, radius: moonRadius, padRadius: 13.5, gravity: 4.8 },
     { name: 'EMBER', center: emberPos, radius: emberRadius, padRadius: 14.5, gravity: 6.4 },
+    { name: 'PRISM-9', center: prismPos, radius: prismRadius, padRadius: 14, gravity: 7.2 },
   ];
 
   const solidSpheres = [
@@ -417,10 +527,15 @@ export function buildSpace(scene) {
     // Brighten stars dramatically once leaving atmosphere
     starMat.opacity = THREE.MathUtils.lerp(0.32, 0.98, THREE.MathUtils.smoothstep(camY, 55, 195));
 
-    // Orbit comet across the purple sky
+    // Orbit comets across the purple sky
     const ca = elapsed * 0.045;
     cometGroup.position.set(Math.cos(ca) * 760, 560 + Math.sin(ca * 2) * 80, Math.sin(ca) * 760 - 260);
     cometGroup.rotation.y = -ca;
+    const ca2 = elapsed * 0.028 + 2.6;
+    comet2Group.position.set(Math.cos(ca2) * 950, 700 + Math.sin(ca2 * 2) * 90, Math.sin(ca2) * 950 + 120);
+    comet2Group.rotation.y = -ca2;
+    prismMesh.rotation.y += dt * 0.05;
+    for (const r of routeRings) r.rotation.z += dt * 0.4;
 
     // Tumble asteroids
     for (let i = 0; i < astCount; i++) {
@@ -449,6 +564,8 @@ export function buildSpace(scene) {
     giantRadius,
     emberPos,
     emberRadius,
+    prismPos,
+    prismRadius,
     aureliaCenter,
     aureliaRadius,
     update,

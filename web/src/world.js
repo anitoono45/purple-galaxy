@@ -5,9 +5,21 @@ import {
   createTerrainDetailTexture,
 } from './textures.js';
 
-export const WORLD_RADIUS = 265;
+export const WORLD_RADIUS = 410;
 export const OCEAN_LEVEL = -4.2;
 export const PAD_POS = new THREE.Vector3(0, 0, -11);
+
+// Fast-travel portal rings on the ground (main.js adds the Sky City pad and cycles destinations).
+// Standing on a ring teleports you to the NEXT pad in the loop.
+export const GROUND_PORTALS = [
+  { name: 'LAUNCHPAD', x: 10, z: 5 },
+  { name: 'CRYSTAL GROVE', x: -34, z: -14 },
+  { name: 'RING GATE', x: 96, z: 24 },
+  { name: 'CORAL CRATER', x: -86, z: 56 },
+  { name: 'AURORA VILLAGE', x: -132, z: -128 },
+  { name: 'PRISM MESA', x: 148, z: 132 },
+  { name: 'SOUTH SHRINE', x: 6, z: 196 },
+];
 
 // Deterministic pseudo-random for consistent world landmarks
 function hash(n) {
@@ -51,9 +63,39 @@ export function getGroundHeight(x, z) {
     h += rim + bowl;
   }
 
+  // Raised plateaus so the Crystal Grove & Coral Crater villages sit above the surf
+  const grovePlateau = Math.hypot(x + 44, z + 30);
+  h += Math.exp(-(grovePlateau * grovePlateau) / 1500) * 7.5;
+  const coralPlateau = Math.hypot(x + 102, z - 36);
+  h += Math.exp(-(coralPlateau * coralPlateau) / 1300) * 11;
+
   // Southern overlook hills
   const sHill = Math.hypot(x - 20, z - 120);
   h += Math.exp(-(sHill * sHill) / 2800) * 18;
+
+  // --- EXPANDED OUTER BIOMES (the wider open world) ---
+  // Prism Mesa: rainbow mesa in the far south-east
+  const mesa = Math.hypot(x - 165, z - 155);
+  h += Math.exp(-(mesa * mesa) / 3200) * 20;
+  // Aurora Village plateau in the far north-west
+  const aurora = Math.hypot(x + 150, z + 150);
+  h += Math.exp(-(aurora * aurora) / 3400) * 17;
+  // Sunflower Valley rolling hills in the far south-west
+  const sunV = Math.hypot(x + 175, z - 125);
+  h += Math.exp(-(sunV * sunV) / 3600) * 13;
+  // Eastern Coral Coast headland
+  const coast = Math.hypot(x - 215, z - 55);
+  h += Math.exp(-(coast * coast) / 2800) * 15;
+  // Far northern Aurora Peaks (dramatic skyline from the pad!)
+  const np1 = Math.hypot(x - 30, z + 235);
+  const np2 = Math.hypot(x + 95, z + 215);
+  h += Math.exp(-(np1 * np1) / 3000) * 34;
+  h += Math.exp(-(np2 * np2) / 2400) * 27;
+  // Far southern shrine hill
+  const shrine = Math.hypot(x - 6, z - 205);
+  h += Math.exp(-(shrine * shrine) / 2600) * 16;
+  // Gentle outer-ring swells so the horizon never looks empty
+  h += Math.sin(x * 0.011 + 2.0) * Math.cos(z * 0.013) * 4.5 * THREE.MathUtils.smoothstep(r, 170, 330);
 
   // Flatten smoothly around the Starport Launchpad & spawn area
   const spawnDist = Math.hypot(x, z - 4);
@@ -64,8 +106,8 @@ export function getGroundHeight(x, z) {
   }
 
   // Island falloff into shimmering cosmic ocean at outer edge
-  if (r > 185) {
-    const t = THREE.MathUtils.smoothstep(r, 185, WORLD_RADIUS);
+  if (r > 315) {
+    const t = THREE.MathUtils.smoothstep(r, 315, WORLD_RADIUS);
     h = THREE.MathUtils.lerp(h, OCEAN_LEVEL - 5.5, t);
   }
 
@@ -79,9 +121,9 @@ export function createAtmosphereSky() {
     depthWrite: false,
     transparent: true,
     uniforms: {
-      uTopColor: { value: new THREE.Color(0x1f0d54) },
-      uMidColor: { value: new THREE.Color(0x52299e) },
-      uHorizonColor: { value: new THREE.Color(0xe18aff) },
+      uTopColor: { value: new THREE.Color(0x2a1270) },
+      uMidColor: { value: new THREE.Color(0x6d34c4) },
+      uHorizonColor: { value: new THREE.Color(0xff8ae0) },
       uSunDir: { value: new THREE.Vector3(-0.45, 0.38, -0.81).normalize() },
       uOpacity: { value: 1.0 },
     },
@@ -107,12 +149,22 @@ export function createAtmosphereSky() {
 
         // Warm cosmic sun halo
         float sunAmt = max(dot(normalize(vDir), uSunDir), 0.0);
-        col += vec3(1.0, 0.72, 0.96) * pow(sunAmt, 14.0) * 0.48;
-        col += vec3(1.0, 0.94, 0.85) * pow(sunAmt, 160.0) * 0.85;
+        col += vec3(1.0, 0.62, 0.92) * pow(sunAmt, 12.0) * 0.62;
+        col += vec3(1.0, 0.9, 0.75) * pow(sunAmt, 140.0) * 1.05;
 
         // Subtle pink-cyan horizon band
         float band = exp(-pow((vDir.y - 0.02) * 7.0, 2.0));
-        col += vec3(0.35, 0.55, 0.9) * band * 0.16;
+        col += vec3(0.35, 0.55, 0.9) * band * 0.22;
+
+        // Rainbow aurora ribbons drifting over the horizon
+        float az = atan(vDir.z, vDir.x);
+        float aur = sin(az * 3.0 + vDir.y * 9.0) * 0.5 + 0.5;
+        float aurBand = exp(-pow((vDir.y - 0.16 - aur * 0.09) * 5.5, 2.0));
+        col += vec3(0.25, 0.95, 0.75) * aurBand * 0.16 * (0.5 + aur * 0.5);
+        float aurBand2 = exp(-pow((vDir.y - 0.3 - aur * 0.07) * 6.5, 2.0));
+        col += vec3(1.0, 0.45, 0.85) * aurBand2 * 0.13 * (0.5 + aur * 0.5);
+        float aurBand3 = exp(-pow((vDir.y - 0.05) * 8.0, 2.0));
+        col += vec3(1.0, 0.75, 0.35) * aurBand3 * 0.10;
 
         gl_FragColor = vec4(col, uOpacity);
       }
@@ -128,19 +180,24 @@ export function buildHomeWorld(scene) {
   scene.add(group);
 
   // Terrain mesh with rich height + slope vertex coloring
-  const segs = 136;
+  const segs = 190;
   const size = WORLD_RADIUS * 2.15;
   const groundGeo = new THREE.PlaneGeometry(size, size, segs, segs);
   groundGeo.rotateX(-Math.PI / 2);
   const pos = groundGeo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
 
-  const cSand = new THREE.Color(0x523b8f);
-  const cMoss = new THREE.Color(0x4b2f88);
-  const cGrass = new THREE.Color(0x3a6f9c);
-  const cHigh = new THREE.Color(0x885bc9);
-  const cPeak = new THREE.Color(0xe6dcff);
+  const cSand = new THREE.Color(0xe89a63);
+  const cMoss = new THREE.Color(0x8a4fe0);
+  const cGrass = new THREE.Color(0x2ec8b8);
+  const cHigh = new THREE.Color(0xa86fe8);
+  const cPeak = new THREE.Color(0xffe9f8);
   const cPad = new THREE.Color(0x40336b);
+  const cGrove = new THREE.Color(0x2ee6ff);
+  const cCoral = new THREE.Color(0xff6ab0);
+  const cGold = new THREE.Color(0xffc95e);
+  const cMint = new THREE.Color(0x5effb0);
+  const cAurora = new THREE.Color(0x4e9bff);
   const tmp = new THREE.Color();
 
   for (let i = 0; i < pos.count; i++) {
@@ -160,11 +217,19 @@ export function buildHomeWorld(scene) {
       tmp.copy(cHigh).lerp(cPeak, THREE.MathUtils.clamp((y - 19) / 18, 0, 1));
     }
 
-    // Subtle alien cyan meadow shimmer around crystal grove
+    // Vivid biome tints so every region reads differently from the air
     const groveDist = Math.hypot(x + 48, z + 38);
-    if (groveDist < 42) {
-      tmp.lerp(new THREE.Color(0x389ea8), (1 - groveDist / 42) * 0.38);
-    }
+    if (groveDist < 48) tmp.lerp(cGrove, (1 - groveDist / 48) * 0.5);
+    const craterD = Math.hypot(x + 104, z - 34);
+    if (craterD < 46) tmp.lerp(cCoral, (1 - craterD / 46) * 0.45);
+    const mesaD = Math.hypot(x - 165, z - 155);
+    if (mesaD < 55) tmp.lerp(cGold, (1 - mesaD / 55) * 0.38);
+    const sunD = Math.hypot(x + 175, z - 125);
+    if (sunD < 58) tmp.lerp(cMint, (1 - sunD / 58) * 0.4);
+    const aurD = Math.hypot(x + 150, z + 150);
+    if (aurD < 58) tmp.lerp(cAurora, (1 - aurD / 58) * 0.42);
+    const coastD = Math.hypot(x - 215, z - 55);
+    if (coastD < 45) tmp.lerp(cCoral, (1 - coastD / 45) * 0.3);
 
     if (padDist < 22) {
       tmp.lerp(cPad, 1 - THREE.MathUtils.smoothstep(padDist, 10, 22));
@@ -193,13 +258,13 @@ export function buildHomeWorld(scene) {
   const oceanGeo = new THREE.CircleGeometry(1150, 64);
   oceanGeo.rotateX(-Math.PI / 2);
   const oceanMat = new THREE.MeshStandardMaterial({
-    color: 0x24347a,
-    emissive: 0x160f42,
-    emissiveIntensity: 0.55,
-    roughness: 0.16,
-    metalness: 0.65,
+    color: 0x2a5ce8,
+    emissive: 0x3a1a9e,
+    emissiveIntensity: 0.85,
+    roughness: 0.12,
+    metalness: 0.55,
     transparent: true,
-    opacity: 0.88,
+    opacity: 0.92,
   });
   const ocean = new THREE.Mesh(oceanGeo, oceanMat);
   ocean.position.y = OCEAN_LEVEL;
@@ -233,8 +298,8 @@ export function buildHomeWorld(scene) {
   padTop.receiveShadow = true;
   padGroup.add(padTop);
 
-  // Glowing beacon pillars around the pad
-  const beaconMat = new THREE.MeshBasicMaterial({ color: 0x5ff6ff });
+  // Glowing beacon pillars around the pad (rainbow cycle)
+  const beaconCols = [0x5ff6ff, 0xff6ad5, 0xffd470, 0x7dff6a, 0xb86eff, 0xff8a5c];
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
     const pole = new THREE.Mesh(
@@ -244,7 +309,7 @@ export function buildHomeWorld(scene) {
     pole.position.set(Math.cos(a) * 10.7, 1.1, Math.sin(a) * 10.7);
     padGroup.add(pole);
 
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), beaconMat);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), new THREE.MeshBasicMaterial({ color: beaconCols[i] }));
     bulb.position.set(Math.cos(a) * 10.7, 2.35, Math.sin(a) * 10.7);
     padGroup.add(bulb);
   }
@@ -373,14 +438,14 @@ export function buildHomeWorld(scene) {
   // === INSTANCED ROCKS ===
   const rockGeo = new THREE.DodecahedronGeometry(1, 0);
   const rockMat = new THREE.MeshStandardMaterial({ color: 0x634893, roughness: 0.92 });
-  const rockCount = 135;
+  const rockCount = 220;
   const rocks = new THREE.InstancedMesh(rockGeo, rockMat, rockCount);
   rocks.castShadow = true;
   rocks.receiveShadow = true;
   const dummy = new THREE.Object3D();
   for (let i = 0; i < rockCount; i++) {
     const a = hash(i * 3.1) * Math.PI * 2;
-    const rad = 24 + hash(i * 7.3) * 165;
+    const rad = 24 + hash(i * 7.3) * 270;
     const x = Math.cos(a) * rad;
     const z = Math.sin(a) * rad;
     const y = getGroundHeight(x, z);
@@ -395,14 +460,14 @@ export function buildHomeWorld(scene) {
 
   // === ALIEN TREES & GLOWING CRYSTAL GROVE ===
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x452b70, roughness: 0.85 });
-  const leafPalette = [0xa855f7, 0xec4899, 0x38bdf8, 0x5ef0d4];
+  const leafPalette = [0xc44dff, 0xff3fa4, 0x2ecbff, 0x2effc0, 0xffa02e, 0xffe14d, 0xff5c5c, 0x7dff6a];
   const leafMats = leafPalette.map(
-    (c) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.26, roughness: 0.5 })
+    (c) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.5, roughness: 0.45 })
   );
-  const treeCount = 64;
+  const treeCount = 140;
   for (let i = 0; i < treeCount; i++) {
     const a = hash(i * 5.7 + 10) * Math.PI * 2;
-    const rad = 26 + hash(i * 9.1 + 2) * 145;
+    const rad = 26 + hash(i * 9.1 + 2) * 255;
     const x = Math.cos(a) * rad;
     const z = Math.sin(a) * rad;
     if (Math.hypot(x - PAD_POS.x, z - PAD_POS.z) < 26) continue;
@@ -429,13 +494,14 @@ export function buildHomeWorld(scene) {
   // Luminous Crystal Spires (Northwest Grove + scattered clusters)
   const spireGeo = new THREE.ConeGeometry(1, 5.2, 6);
   const spireMat = new THREE.MeshStandardMaterial({
-    color: 0x7df9ff,
-    emissive: 0x3b6aff,
-    emissiveIntensity: 0.85,
+    color: 0xffffff,
+    emissive: 0x8844ff,
+    emissiveIntensity: 0.55,
     roughness: 0.16,
     metalness: 0.3,
   });
-  const spireCount = 46;
+  const spireCols = [new THREE.Color(0x54f2ff), new THREE.Color(0xff5fd2), new THREE.Color(0xffd470), new THREE.Color(0x7dff6a), new THREE.Color(0xb86eff), new THREE.Color(0xff8a5c)];
+  const spireCount = 80;
   const spires = new THREE.InstancedMesh(spireGeo, spireMat, spireCount);
   for (let i = 0; i < spireCount; i++) {
     let x, z;
@@ -448,7 +514,7 @@ export function buildHomeWorld(scene) {
     } else {
       // Scattered spires around planet
       const a = hash(i * 12.1) * Math.PI * 2;
-      const r = 36 + hash(i * 14.3) * 130;
+      const r = 36 + hash(i * 14.3) * 240;
       x = Math.cos(a) * r;
       z = Math.sin(a) * r;
     }
@@ -459,11 +525,13 @@ export function buildHomeWorld(scene) {
     dummy.scale.set(s * 0.55, s * 1.25, s * 0.55);
     dummy.updateMatrix();
     spires.setMatrixAt(i, dummy.matrix);
+    spires.setColorAt(i, spireCols[i % spireCols.length]);
   }
+  if (spires.instanceColor) spires.instanceColor.needsUpdate = true;
   group.add(spires);
 
   // Giant glowing mushrooms in the western Coral Crater Basin
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 26; i++) {
     const a = hash(i * 3.9 + 5) * Math.PI * 2;
     const r = 6 + hash(i * 7.7) * 28;
     const x = -104 + Math.cos(a) * r;
@@ -481,15 +549,181 @@ export function buildHomeWorld(scene) {
     const cap = new THREE.Mesh(
       new THREE.SphereGeometry(2.1 + hash(i * 2.1) * 1.4, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
       new THREE.MeshStandardMaterial({
-        color: i % 2 === 0 ? 0xff62c8 : 0x62ffe0,
-        emissive: i % 2 === 0 ? 0xc02080 : 0x16a090,
-        emissiveIntensity: 0.55,
+        color: [0xff3fa4, 0x2effc0, 0xffa02e, 0x2ecbff][i % 4],
+        emissive: [0xe0158a, 0x0fd8a0, 0xd87800, 0x0098d8][i % 4],
+        emissiveIntensity: 0.8,
         roughness: 0.35,
       })
     );
     cap.position.y = mh;
     mg.add(cap);
     group.add(mg);
+  }
+
+  // === GLOWING FLOWER FIELDS (cheap instanced colour pops across the whole island) ===
+  {
+    const flowerGeo = new THREE.SphereGeometry(0.3, 7, 6);
+    const flowerMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const flowerCount = 520;
+    const flowers = new THREE.InstancedMesh(flowerGeo, flowerMat, flowerCount);
+    const fCols = [0xff5fd2, 0x52f0ff, 0xffd470, 0x7dff6a, 0xff8a5c, 0xb86eff].map((c) => new THREE.Color(c));
+    let placed = 0;
+    for (let i = 0; i < flowerCount * 2 && placed < flowerCount; i++) {
+      const a = hash(i * 4.7 + 400) * Math.PI * 2;
+      const rad = 18 + hash(i * 6.1 + 400) * 290;
+      const x = Math.cos(a) * rad, z = Math.sin(a) * rad;
+      const y = getGroundHeight(x, z);
+      if (y < OCEAN_LEVEL + 1.2 || Math.hypot(x - PAD_POS.x, z - PAD_POS.z) < 15) continue;
+      const s = 0.7 + hash(i * 8.3) * 1.3;
+      dummy.position.set(x, y + 0.55 * s, z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(s, s * 0.75, s);
+      dummy.updateMatrix();
+      flowers.setMatrixAt(placed, dummy.matrix);
+      flowers.setColorAt(placed, fCols[placed % fCols.length]);
+      placed++;
+    }
+    flowers.count = placed;
+    if (flowers.instanceColor) flowers.instanceColor.needsUpdate = true;
+    group.add(flowers);
+  }
+
+  // === VILLAGES (colourful dome huts so settlements feel lived-in) ===
+  const hutRoofCols = [0xff3fa4, 0x2ecbff, 0xffa02e, 0x2effc0, 0xb86eff, 0xffd470];
+  function makeHut(parent, x, z, roofCol, angle) {
+    const y = getGroundHeight(x, z);
+    const hut = new THREE.Group();
+    hut.position.set(x, y, z);
+    hut.rotation.y = angle;
+    const base = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.3, 2.6, 2.3, 12),
+      new THREE.MeshStandardMaterial({ color: 0xf2e9ff, roughness: 0.6 })
+    );
+    base.position.y = 1.15; base.castShadow = true; base.receiveShadow = true;
+    hut.add(base);
+    const roof = new THREE.Mesh(
+      new THREE.ConeGeometry(3.1, 2.1, 12),
+      new THREE.MeshStandardMaterial({ color: roofCol, emissive: roofCol, emissiveIntensity: 0.35, roughness: 0.45 })
+    );
+    roof.position.y = 3.3; roof.castShadow = true;
+    hut.add(roof);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.8, 0.14), new THREE.MeshBasicMaterial({ color: 0xffd470 }));
+    door.position.set(0, 0.95, 2.45);
+    hut.add(door);
+    const win = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.12), new THREE.MeshBasicMaterial({ color: 0x7df9ff }));
+    win.position.set(1.7, 1.5, 1.55); win.rotation.y = Math.PI / 4;
+    hut.add(win);
+    const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.6, 6), new THREE.MeshStandardMaterial({ color: 0x453b6e, roughness: 0.5 }));
+    lampPole.position.set(2.9, 1.3, 1.4);
+    hut.add(lampPole);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshBasicMaterial({ color: roofCol }));
+    lamp.position.set(2.9, 2.7, 1.4);
+    hut.add(lamp);
+    parent.add(hut);
+  }
+  const villageSpecs = [
+    { cx: -42, cz: -26, spots: [[-9, -4], [7, -9], [11, 5], [-5, 11], [0, -15]] },        // Crystal Grove
+    { cx: -100, cz: 38, spots: [[-10, 2], [8, -8], [12, 7], [-4, 13], [2, -14]] },        // Coral Crater
+    { cx: 165, cz: 150, spots: [[-12, -3], [9, -11], [13, 6], [-6, 13], [1, -17]] },     // Prism Mesa
+    { cx: -150, cz: -145, spots: [[-11, 0], [8, -10], [12, 8], [-5, 14], [0, -16]] },    // Aurora Village
+    { cx: 212, cz: 52, spots: [[-8, -5], [9, 3], [4, 12], [-3, -13]] },                  // Coral Coast
+  ];
+  villageSpecs.forEach((v, vi) => {
+    v.spots.forEach(([dx, dz], i) => {
+      makeHut(group, v.cx + dx, v.cz + dz, hutRoofCols[(vi + i) % hutRoofCols.length], hash((vi + 1) * (i + 3) * 7) * Math.PI * 2);
+    });
+  });
+
+  // === GLOWING ENERGY PATHS linking the launchpad to every biome ===
+  {
+    const routes = [
+      { pts: [[0, -11], [-24, -24], [-48, -38]], col: 0x52f0ff },
+      { pts: [[0, -11], [52, -6], [108, 8]], col: 0xffd470 },
+      { pts: [[0, -11], [30, -62], [58, -112]], col: 0xb86eff },
+      { pts: [[0, -11], [-52, 14], [-104, 34]], col: 0xff6ad5 },
+      { pts: [[0, -11], [70, 66], [165, 155]], col: 0xff8a5c },
+      { pts: [[0, -11], [-78, -84], [-150, -150]], col: 0x4e9bff },
+      { pts: [[0, -11], [2, 100], [6, 205]], col: 0x7dff6a },
+      { pts: [[0, -11], [110, 26], [215, 55]], col: 0x2effc0 },
+    ];
+    const mats = [], cols = [];
+    const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3(1, 1, 1);
+    for (const r of routes) {
+      const v3 = r.pts.map(([x, z]) => new THREE.Vector3(x, getGroundHeight(x, z) + 0.35, z));
+      const curve = new THREE.CatmullRomCurve3(v3);
+      const n = 42;
+      for (let i = 0; i <= n; i++) {
+        const p = curve.getPoint(i / n);
+        if (Math.hypot(p.x - PAD_POS.x, p.z - PAD_POS.z) < 13) continue;
+        p.y = getGroundHeight(p.x, p.z) + 0.3;
+        tmpM.compose(p, tmpQ, tmpS);
+        mats.push(tmpM.clone());
+        cols.push(new THREE.Color(r.col));
+      }
+    }
+    const pathMesh = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(1.25, 1.25, 0.16, 10),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 }),
+      mats.length
+    );
+    mats.forEach((m, i) => { pathMesh.setMatrixAt(i, m); pathMesh.setColorAt(i, cols[i]); });
+    if (pathMesh.instanceColor) pathMesh.instanceColor.needsUpdate = true;
+    group.add(pathMesh);
+  }
+
+  // === FAST-TRAVEL PORTAL RINGS ===
+  const portalGroups = [];
+  const teleportPads = GROUND_PORTALS.map((p) => {
+    const y = getGroundHeight(p.x, p.z);
+    const g = new THREE.Group();
+    g.position.set(p.x, y + 0.3, p.z);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(3.1, 0.3, 10, 32), new THREE.MeshBasicMaterial({ color: 0xffd470 }));
+    ring.rotation.x = Math.PI / 2;
+    g.add(ring);
+    const disc = new THREE.Mesh(
+      new THREE.CircleGeometry(2.9, 32),
+      new THREE.MeshBasicMaterial({ color: 0x52f0ff, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false })
+    );
+    disc.rotation.x = -Math.PI / 2;
+    g.add(disc);
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.5, 1.6, 26, 10, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xffd470, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+    );
+    beam.position.y = 13;
+    g.add(beam);
+    group.add(g);
+    portalGroups.push(g);
+    return { name: p.name, pos: new THREE.Vector3(p.x, y + 0.5, p.z) };
+  });
+
+  // === ROCKET BOOST RINGS scattered over the biomes (fly through for fuel + surge!) ===
+  const boostRings = [];
+  {
+    const ringSpecs = [
+      { x: -48, y: 34, z: -38, col: 0xff5fd2 },
+      { x: 108, y: 46, z: 8, col: 0xffd470 },
+      { x: -104, y: 40, z: 34, col: 0x2effc0 },
+      { x: 100, y: 72, z: 88, col: 0x52f0ff },
+      { x: 165, y: 58, z: 155, col: 0xff8a5c },
+      { x: -150, y: 52, z: -150, col: 0x4e9bff },
+      { x: 6, y: 44, z: 205, col: 0x7dff6a },
+      { x: 215, y: 38, z: 55, col: 0xb86eff },
+    ];
+    for (const s of ringSpecs) {
+      const g = new THREE.Group();
+      g.position.set(s.x, s.y, s.z);
+      const outer = new THREE.Mesh(new THREE.TorusGeometry(9, 0.65, 10, 40), new THREE.MeshBasicMaterial({ color: s.col }));
+      g.add(outer);
+      const inner = new THREE.Mesh(
+        new THREE.TorusGeometry(7.6, 0.22, 8, 40),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })
+      );
+      g.add(inner);
+      g.rotation.y = hash(s.x + s.z) * Math.PI;
+      group.add(g);
+      boostRings.push({ pos: new THREE.Vector3(s.x, s.y, s.z), mesh: g, radius: 9 });
+    }
   }
 
   // === FLOATING SKY ISLANDS (inside the cloud layer! Landable on foot or by rocket!) ===
@@ -499,12 +733,23 @@ export function buildHomeWorld(scene) {
     { x: -66, y: 58, z: -18, r: 13 },
     { x: 74, y: 74, z: -34, r: 14 },
     { x: 24, y: 88, z: 58, r: 12 },
+    // Outer chain reaching the new biomes (jetpack / rocket hops between them!)
+    { x: -140, y: 78, z: -120, r: 15, col: 0x4e9bff },
+    { x: 150, y: 82, z: 130, r: 16, col: 0xff8a5c },
+    { x: -185, y: 70, z: 95, r: 13, col: 0x2effc0 },
+    { x: 205, y: 64, z: 45, r: 12, col: 0xff6ad5 },
+    { x: 20, y: 96, z: 185, r: 14, col: 0x7dff6a },
+    { x: -40, y: 104, z: -215, r: 15, col: 0xb86eff },
+    { x: 240, y: 92, z: -120, r: 17, col: 0xffd470 },
+    { x: -250, y: 86, z: -40, r: 14, col: 0x52f0ff },
   ];
-  const islandTopMat = new THREE.MeshStandardMaterial({ color: 0x5c3db5, roughness: 0.78 });
-  const islandBottomMat = new THREE.MeshStandardMaterial({ color: 0x3b2663, roughness: 0.92 });
-  for (const spec of islandSpecs) {
+  const islandBottomMat = new THREE.MeshStandardMaterial({ color: 0x4a2d85, roughness: 0.92 });
+  const islandCols = [0xc57aff, 0x52f0ff, 0xffd470, 0xff6ad5];
+  islandSpecs.forEach((spec, idx) => {
     const ig = new THREE.Group();
     ig.position.set(spec.x, spec.y, spec.z);
+    const accent = spec.col || islandCols[idx % islandCols.length];
+    const islandTopMat = new THREE.MeshStandardMaterial({ color: 0x6d45c8, emissive: accent, emissiveIntensity: 0.1, roughness: 0.78 });
 
     // Flat grassy/purple walkable top deck
     const top = new THREE.Mesh(new THREE.CylinderGeometry(spec.r, spec.r * 0.88, 3.2, 18), islandTopMat);
@@ -518,10 +763,10 @@ export function buildHomeWorld(scene) {
     under.position.y = -3.2 - spec.r * 0.55;
     ig.add(under);
 
-    // Glowing levitation crystal under the island
+    // Glowing levitation crystal under the island (colour-coded per island)
     const core = new THREE.Mesh(
       new THREE.OctahedronGeometry(2.4, 0),
-      new THREE.MeshBasicMaterial({ color: 0x62fff5 })
+      new THREE.MeshBasicMaterial({ color: accent })
     );
     core.position.y = -3.4 - spec.r * 1.12;
     ig.add(core);
@@ -529,14 +774,46 @@ export function buildHomeWorld(scene) {
     // Mini glowing ring beacon on top
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(spec.r * 0.86, 0.2, 8, 36),
-      new THREE.MeshBasicMaterial({ color: 0xc57aff })
+      new THREE.MeshBasicMaterial({ color: accent })
     );
     ring.rotation.x = Math.PI / 2;
     ring.position.y = 0.08;
     ig.add(ring);
 
+    // A tiny glowing tree + lamp pair so each island feels like a destination
+    const miniTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.4, 3.4, 7), new THREE.MeshStandardMaterial({ color: 0x452b70, roughness: 0.85 }));
+    miniTrunk.position.set(-spec.r * 0.35, 1.7, -spec.r * 0.2);
+    ig.add(miniTrunk);
+    const miniCap = new THREE.Mesh(
+      new THREE.SphereGeometry(2.1, 10, 8),
+      new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 0.55, roughness: 0.45 })
+    );
+    miniCap.scale.set(1.3, 0.55, 1.3);
+    miniCap.position.set(-spec.r * 0.35, 3.7, -spec.r * 0.2);
+    ig.add(miniCap);
+    for (const sgn of [-1, 1]) {
+      const lampBall = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd470 }));
+      lampBall.position.set(sgn * spec.r * 0.55, 1.1, spec.r * 0.3);
+      ig.add(lampBall);
+    }
+
     group.add(ig);
     floatingIslands.push({ x: spec.x, y: spec.y, z: spec.z, r: spec.r, mesh: ig, baseY: spec.y });
+  });
+
+  // Translucent energy bridges arcing between the original inner islands
+  {
+    const bridgePairs = [[0, 1], [0, 2], [0, 3]];
+    const bridgeMat = new THREE.MeshBasicMaterial({ color: 0x7df9ff, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false });
+    for (const [a, b] of bridgePairs) {
+      const A = islandSpecs[a], B = islandSpecs[b];
+      const mid = new THREE.Vector3((A.x + B.x) / 2, Math.min(A.y, B.y) - 3.5, (A.z + B.z) / 2);
+      const curve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(A.x, A.y, A.z), mid, new THREE.Vector3(B.x, B.y, B.z)
+      );
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.55, 6), bridgeMat);
+      group.add(tube);
+    }
   }
 
   // === VOLUMETRIC-STYLE LAYERED 3D CLOUDS ===
@@ -545,20 +822,20 @@ export function buildHomeWorld(scene) {
   const clouds = [];
   const puffGeo = new THREE.SphereGeometry(1, 9, 7);
   const cloudMat = new THREE.MeshStandardMaterial({
-    color: 0xf7ecff,
-    emissive: 0x9b6ae8,
-    emissiveIntensity: 0.28,
+    color: 0xffe4fa,
+    emissive: 0xc05cff,
+    emissiveIntensity: 0.42,
     roughness: 0.95,
     metalness: 0,
     transparent: true,
-    opacity: 0.88,
+    opacity: 0.9,
   });
 
   // Three cloud decks: low scenic wisps (46-62), dense main deck (78-98), high stratosphere cirrus (112-132)
   const cloudSpecs = [
-    { count: 28, yMin: 46, yMax: 62, rMin: 35, rMax: 310, scaleMin: 1.0, scaleMax: 2.0 },
-    { count: 38, yMin: 78, yMax: 98, rMin: 15, rMax: 420, scaleMin: 1.4, scaleMax: 2.8 },
-    { count: 26, yMin: 112, yMax: 132, rMin: 10, rMax: 480, scaleMin: 1.8, scaleMax: 3.3 },
+    { count: 36, yMin: 46, yMax: 62, rMin: 35, rMax: 410, scaleMin: 1.0, scaleMax: 2.0 },
+    { count: 48, yMin: 78, yMax: 98, rMin: 15, rMax: 540, scaleMin: 1.4, scaleMax: 2.8 },
+    { count: 32, yMin: 112, yMax: 132, rMin: 10, rMax: 580, scaleMin: 1.8, scaleMax: 3.3 },
   ];
 
   let cloudId = 0;
@@ -618,6 +895,12 @@ export function buildHomeWorld(scene) {
     radarPivot.rotation.y += dt * 0.9;
     archGlow.rotation.z += dt * 0.4;
     beam.rotation.y += dt * 0.25;
+    for (let i = 0; i < portalGroups.length; i++) portalGroups[i].rotation.y = elapsed * (0.5 + (i % 3) * 0.18);
+    for (let i = 0; i < boostRings.length; i++) {
+      boostRings[i].mesh.rotation.z = elapsed * (0.35 + (i % 4) * 0.09);
+      boostRings[i].mesh.rotation.y += dt * 0.12;
+    }
+    oceanMat.emissiveIntensity = 0.75 + Math.sin(elapsed * 0.9) * 0.18;
 
     // Gentle drift for clouds
     for (const c of clouds) {
@@ -664,6 +947,8 @@ export function buildHomeWorld(scene) {
     group,
     cloudGroup,
     floatingIslands,
+    teleportPads,
+    boostRings,
     getSurfaceHeight,
     update,
   };
