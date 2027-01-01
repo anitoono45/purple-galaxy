@@ -4,6 +4,17 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional: create/update this GitHub release and attach the APK (e.g. v1.2.0). Leave empty to only upload the artifact.'
+        required: false
+        default: ''
+        type: string
+      release_title:
+        description: 'Release title (optional, defaults to "Purple Galaxy <tag> (Android APK)")'
+        required: false
+        default: ''
+        type: string
 
 concurrency:
   group: anito-galaxy-android-${{ github.ref }}
@@ -51,3 +62,37 @@ jobs:
           path: build/outputs/AnitoGalaxy.apk
           if-no-files-found: error
           retention-days: 14
+
+      # Manual runs can publish the APK straight to a GitHub Release from the
+      # runner (no local artifact download needed). Attaches as PurpleGalaxy.apk,
+      # matching the v1.0.0 / v1.1.0 release naming.
+      - name: Attach APK to GitHub Release
+        if: ${{ inputs.release_tag != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          RELEASE_TITLE: ${{ inputs.release_title }}
+        run: |
+          set -euo pipefail
+          cp build/outputs/AnitoGalaxy.apk PurpleGalaxy.apk
+          title="${RELEASE_TITLE:-Purple Galaxy ${RELEASE_TAG} (Android APK)}"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" PurpleGalaxy.apk --clobber
+            gh release edit "$RELEASE_TAG" --title "$title"
+          else
+            gh release create "$RELEASE_TAG" \
+              --title "$title" \
+              --notes "Open-world 3D planet-to-space rocket exploration game for Android.
+
+          **v1.2.0 — Vibrant Open World update**
+          - Expanded planet (radius 410) with Prism Mesa, Aurora Village, Sunflower Valley, Coral Coast & South Shrine biomes and villages
+          - Bigger Sky City megacity with market, fountain and shuttle pads
+          - 12 sky islands, gold portal fast-travel, live minimap, glowing paths & boost rings
+          - New landable Prism-9 crystal planet in deep space
+          - 40 star relics, faster sprint/jetpack/rocket
+
+          Download PurpleGalaxy.apk from the release assets." \
+              PurpleGalaxy.apk
+          fi
+          echo "Release assets:"
+          gh release view "$RELEASE_TAG" --json assets --jq '.assets[] | "\(.name) (\(.size) bytes)"'
