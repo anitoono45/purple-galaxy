@@ -27,6 +27,15 @@ function hash(n) {
   return x - Math.floor(x);
 }
 
+// Flattened pads for the ground districts (blended in getGroundHeight)
+const DISTRICT_PLATEAUS = [
+  { x: 120, z: -40, h: 13, inner: 58, outer: 82 },   // Central Megacity
+  { x: -40, z: 80, h: 2.5, inner: 42, outer: 60 },   // Residential
+  { x: -165, z: -45, h: 4.5, inner: 45, outer: 64 }, // Industrial
+  { x: 45, z: -40, h: 5, inner: 30, outer: 44 },     // Spaceport East (elevator)
+  { x: 42, z: -96, h: 22, inner: 20, outer: 34 },    // Mountain Resort pad
+];
+
 /**
  * Exact height function for Aurelia open-world terrain.
  * Smooth flat launchpad plateau around (0, -11), crystal valley,
@@ -103,6 +112,15 @@ export function getGroundHeight(x, z) {
   if (flatDist < 34) {
     const t = THREE.MathUtils.smoothstep(flatDist, 14, 34);
     h *= t;
+  }
+
+  // District plateaus: flattened building pads for the ground cities
+  for (const p of DISTRICT_PLATEAUS) {
+    const pd = Math.hypot(x - p.x, z - p.z);
+    if (pd < p.outer) {
+      const t = THREE.MathUtils.smoothstep(pd, p.inner, p.outer);
+      h = THREE.MathUtils.lerp(p.h, h, t);
+    }
   }
 
   // Island falloff into shimmering cosmic ocean at outer edge

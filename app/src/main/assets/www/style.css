@@ -600,3 +600,44 @@ html, body {
   .minimap-wrap { width: 84px; top: calc(76px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); }
   .minimap-wrap canvas { width: 84px; height: 84px; }
 }
+
+/* === Expansion: credits, panels, map, fade === */
+.pg-top { z-index: 30; }
+.pg-topmap { z-index: 28; }
+.credit-pill { margin-top: 6px; }
+.menu-row { display: flex; gap: 10px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+.ghost-btn.small { padding: 9px 14px; font-size: 11px; }
+.play-cta.alt { background: linear-gradient(135deg, #7a3cff, #b44dff); margin-top: 10px; }
+.pg-panel { max-height: 92vh; overflow-y: auto; }
+.pg-h3 { margin: 16px 0 8px; font-size: 12px; letter-spacing: 0.12em; color: #ffd7f4; }
+.pg-wide { width: 100%; }
+.pg-range { width: 100%; accent-color: #ff5fd2; height: 26px; }
+.swatch-row { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; margin: 4px 0 6px; }
+.swatch {
+  width: 34px; height: 34px; border-radius: 50%; cursor: pointer;
+  border: 2px solid rgba(255,255,255,0.35);
+  box-shadow: 0 0 10px rgba(0,0,0,0.4), inset 0 0 8px rgba(255,255,255,0.25);
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+.swatch:hover { transform: scale(1.15); }
+.swatch.selected { border-color: #ffffff; box-shadow: 0 0 0 3px rgba(255,95,210,0.75), 0 0 14px rgba(255,95,210,0.8); transform: scale(1.12); }
+.qual-btn.active { background: linear-gradient(135deg, #ff5fd2, #b44dff); color: #fff; border-color: transparent; }
+.toggle-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 7px 10px; margin: 5px 0; border-radius: 12px;
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08);
+  font-size: 13px; color: #efe6ff; text-align: left;
+}
+.toggle-btn {
+  min-width: 62px; padding: 6px 10px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08);
+  color: #cfc4f5; font-weight: 700; font-size: 11px; letter-spacing: 0.06em;
+}
+.toggle-btn.on { background: linear-gradient(135deg, #2ee6a8, #2ec8ff); color: #081226; border-color: transparent; }
+#fade {
+  position: fixed; inset: 0; background: #05020f; opacity: 0; pointer-events: none;
+  z-index: 40; transition: opacity 0.22s ease;
+}
+.map-panel { max-width: 720px; }
+#map-canvas { width: 100%; max-width: 680px; height: auto; border-radius: 16px; border: 1px solid rgba(140,220,255,0.35); background: #12062e; }
+.map-legend { margin-top: 8px; font-size: 11px; color: rgba(220,205,255,0.7); }

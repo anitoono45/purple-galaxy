@@ -372,6 +372,38 @@ export function buildSpace(scene) {
   }
   spaceGroup.add(stationGroup);
 
+  // Static landing deck at the station hub (the ring keeps spinning around it).
+  // Landable on foot/rocket once you arrive via the space elevator or by ship!
+  const stationDeck = new THREE.Group();
+  stationDeck.position.copy(stationPos);
+  const deckSlab = new THREE.Mesh(
+    new THREE.CylinderGeometry(20, 21.5, 2, 36),
+    new THREE.MeshStandardMaterial({ color: 0x8f9fd8, metalness: 0.6, roughness: 0.35 })
+  );
+  deckSlab.position.y = -0.5;
+  stationDeck.add(deckSlab);
+  const deckRingGlow = new THREE.Mesh(new THREE.TorusGeometry(18.2, 0.28, 8, 48), new THREE.MeshBasicMaterial({ color: 0xffd470 }));
+  deckRingGlow.rotation.x = Math.PI / 2;
+  deckRingGlow.position.y = 0.55;
+  stationDeck.add(deckRingGlow);
+  const termMat = new THREE.MeshStandardMaterial({ color: 0xd9e0ff, metalness: 0.55, roughness: 0.3 });
+  const term1 = new THREE.Mesh(new THREE.BoxGeometry(9, 4.5, 6), termMat);
+  term1.position.set(-10, 2.7, -7); stationDeck.add(term1);
+  const term2 = new THREE.Mesh(new THREE.BoxGeometry(6, 3, 5), new THREE.MeshStandardMaterial({ color: 0xb86eff, emissive: 0x5a16b8, emissiveIntensity: 0.4, roughness: 0.4 }));
+  term2.position.set(11, 2, 6); stationDeck.add(term2);
+  const termWin = new THREE.Mesh(new THREE.BoxGeometry(9.2, 1.2, 6.2), new THREE.MeshBasicMaterial({ color: 0x7df9ff }));
+  termWin.position.set(-10, 3.4, -7); stationDeck.add(termWin);
+  const stationBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.7, 12, 10), new THREE.MeshBasicMaterial({ color: 0xff5566 }));
+  stationBeacon.position.set(-10, 5.8, -7);
+  stationDeck.add(stationBeacon);
+  const antPole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 9, 6), termMat);
+  antPole.position.set(13, 5, -10);
+  stationDeck.add(antPole);
+  const antTip = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd470 }));
+  antTip.position.set(13, 9.6, -10);
+  stationDeck.add(antTip);
+  spaceGroup.add(stationDeck);
+
   // === STARLIGHT WARP GATE (Deep Space Mega-Ring!) ===
   const gatePos = new THREE.Vector3(0, 620, -1020);
   const gateGroup = new THREE.Group();
@@ -496,6 +528,8 @@ export function buildSpace(scene) {
     { name: 'LUNA-V', center: moonPos, radius: moonRadius, padRadius: 13.5, gravity: 4.8 },
     { name: 'EMBER', center: emberPos, radius: emberRadius, padRadius: 14.5, gravity: 6.4 },
     { name: 'PRISM-9', center: prismPos, radius: prismRadius, padRadius: 14, gravity: 7.2 },
+    // Surface sits at stationPos.y + 0.5 (deck slab top) — centre faked 24 below deck centre
+    { name: 'NOVA STATION', center: new THREE.Vector3(stationPos.x, stationPos.y - 24, stationPos.z), radius: 24, padRadius: 19, gravity: 6 },
   ];
 
   const solidSpheres = [
@@ -513,6 +547,7 @@ export function buildSpace(scene) {
     aureliaHalo.mat.uniforms.uOpacity.value = sphereAlpha;
     aureliaMesh.rotation.y += dt * 0.015;
 
+    stationBeacon.material.color.setHex(Math.sin(elapsed * 4.2) > 0 ? 0xff5566 : 0x661122);
     // Spin gas giant, station, warp gate
     giantMesh.rotation.y += dt * 0.035;
     stationGroup.rotation.z += dt * 0.24;

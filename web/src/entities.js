@@ -141,6 +141,10 @@ export function createAstronaut() {
     legs,
     arms,
     jetFlames,
+    setSuit(colorHex) {
+      suitPurple.color.setHex(colorHex);
+      suitPurple.emissive.setHex(colorHex).multiplyScalar(0.35);
+    },
     setJetpack(on, elapsed) {
       for (const f of jetFlames) {
         f.visible = on;
@@ -362,6 +366,11 @@ export function createRocket() {
   return {
     mesh: root,
     bodyGroup,
+    setPaint(colorHex) {
+      purpleMat.color.setHex(colorHex);
+      purpleMat.emissive.setHex(colorHex);
+      purpleMat.emissiveIntensity = 0.18;
+    },
     setThrust(amount, boost, elapsed) {
       const active = amount > 0.05;
       flameGroup.visible = active;
@@ -468,7 +477,7 @@ export function createParticlePool(scene, maxCount = 240) {
   };
 }
 
-export function createRelics(scene, world, space, city) {
+export function createRelics(scene, world, space, city, districts) {
   const relics = [];
   const gemGeo = new THREE.OctahedronGeometry(1.05, 0);
   const haloGeo = new THREE.TorusGeometry(1.5, 0.08, 8, 28);
@@ -517,6 +526,8 @@ export function createRelics(scene, world, space, city) {
     { x: 0, y: 200, z: 0, zone: 'High Orbit', scale: 2.2, color: 0x70f8ff },
     { x: space.prismPos.x - 3, y: space.prismPos.y + space.prismRadius + 3, z: space.prismPos.z + 3, zone: 'Prism-9', scale: 1.6, color: 0xffd470 },
     { x: space.prismPos.x + 14, y: space.prismPos.y + space.prismRadius + 6, z: space.prismPos.z - 10, zone: 'Prism Spires', scale: 1.5, color: 0xff5fd2 },
+    // Ground districts: interiors, rooftops, elevator top, underwater domes…
+    ...(districts && districts.relicSpots ? districts.relicSpots : []),
   ];
 
   specs.forEach((s, idx) => {
@@ -582,6 +593,18 @@ export function createRelics(scene, world, space, city) {
         r.collected = false;
         r.mesh.visible = true;
       }
+    },
+    setCollected(indexes) {
+      const set = new Set(indexes || []);
+      relics.forEach((r, i) => {
+        r.collected = set.has(i);
+        r.mesh.visible = !r.collected;
+      });
+    },
+    collectedIndexes() {
+      const out = [];
+      relics.forEach((r, i) => { if (r.collected) out.push(i); });
+      return out;
     },
   };
 }

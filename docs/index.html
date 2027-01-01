@@ -37,12 +37,17 @@
         <span class="star-icon">✦</span>
         <strong id="relic-val">0 / 20</strong>
       </div>
+      <div class="pill credit-pill" title="Credits — earn from relics (+25) and shifts (+200)">
+        <span>🪙</span>
+        <strong id="credit-val">0</strong>
+      </div>
       <div class="fuel-wrap" title="Fuel / Jetpack">
         <small id="fuel-label">JET</small>
         <div class="fuel-bar"><div id="fuel-fill"></div></div>
       </div>
       <div class="icon-btns">
         <button id="rocket-recall-btn" class="icon-btn" title="Go to Rocket" aria-label="Go to Rocket">🚀</button>
+        <button id="map-btn" class="icon-btn" title="World Map (M)" aria-label="World Map">🗺️</button>
         <button id="audio-btn" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
         <button id="pause-btn" class="icon-btn" title="Pause" aria-label="Pause">Ⅱ</button>
       </div>
@@ -115,8 +120,13 @@
         <span>💎 Prism-9 Planet</span>
         <span>🗺️ Live Minimap</span>
       </div>
-      <button id="play-btn" class="play-cta">LAUNCH GAME <span>→</span></button>
-      <div class="controls-hint">Mobile: Left stick • Drag right to look • Hold buttons<br>Desktop: WASD • Drag mouse • Space / Shift / E</div>
+      <button id="play-btn" class="play-cta">NEW EXPEDITION <span>→</span></button>
+      <button id="continue-btn" class="play-cta alt hidden">CONTINUE <span>↩</span></button>
+      <div class="menu-row">
+        <button id="menu-customize-btn" class="ghost-btn small">✨ CUSTOMIZE</button>
+        <button id="menu-settings-btn" class="ghost-btn small">⚙ SETTINGS</button>
+      </div>
+      <div class="controls-hint">Mobile: Left stick • Drag right to look • Hold buttons<br>Desktop: WASD • Drag mouse • Space / Shift / E • M = world map</div>
     </div>
   </div>
 
@@ -127,6 +137,8 @@
       <h2>PURPLE <span>GALAXY</span></h2>
       <div class="pause-actions">
         <button id="resume-btn" class="play-cta">RESUME</button>
+        <button id="pause-settings-btn" class="ghost-btn">⚙ SETTINGS</button>
+        <button id="pause-customize-btn" class="ghost-btn">✨ CUSTOMIZE</button>
         <button id="reset-btn" class="ghost-btn">RETURN TO LAUNCHPAD</button>
       </div>
     </div>
@@ -141,6 +153,73 @@
       <div class="pause-actions">
         <button id="keep-playing-btn" class="play-cta">KEEP EXPLORING</button>
         <button id="restart-btn" class="ghost-btn">NEW EXPEDITION</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen fade for rides / elevator transfers -->
+  <div id="fade"></div>
+
+  <!-- Character Customization Panel -->
+  <div id="customize-panel" class="overlay hidden pg-top">
+    <div class="title-card compact pg-panel">
+      <div class="eyebrow">CHARACTER LAB</div>
+      <h2>STYLE <span>YOUR EXPLORER</span></h2>
+      <h3 class="pg-h3">🚀 Rocket Paint</h3>
+      <div id="paint-swatches" class="swatch-row"></div>
+      <h3 class="pg-h3">✨ Suit Accent</h3>
+      <div id="suit-swatches" class="swatch-row"></div>
+      <div class="pause-actions">
+        <button id="customize-close" class="play-cta">DONE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Panel -->
+  <div id="settings-panel" class="overlay hidden pg-top">
+    <div class="title-card compact pg-panel">
+      <div class="eyebrow">SETTINGS</div>
+      <h2>GAME <span>OPTIONS</span></h2>
+      <h3 class="pg-h3">🔊 Master Volume</h3>
+      <input id="vol-slider" type="range" min="0" max="100" value="85" class="pg-range">
+      <h3 class="pg-h3">🎵 Music</h3>
+      <button id="music-toggle" class="ghost-btn pg-wide">MUSIC: ON</button>
+      <h3 class="pg-h3">🖥 Graphics Quality</h3>
+      <div class="menu-row">
+        <button class="ghost-btn small qual-btn" data-q="low">LOW</button>
+        <button class="ghost-btn small qual-btn" data-q="med">MED</button>
+        <button class="ghost-btn small qual-btn" data-q="high">HIGH</button>
+      </div>
+      <div class="pause-actions">
+        <button id="settings-close" class="play-cta">DONE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mansion Smart-Home Panel -->
+  <div id="home-panel" class="overlay hidden pg-top">
+    <div class="title-card compact pg-panel">
+      <div class="eyebrow">⌂ SMART HOME</div>
+      <h2 id="home-title">YOUR MANSION</h2>
+      <div id="home-toggles"></div>
+      <h3 class="pg-h3">🎨 Wall Colour</h3>
+      <div id="wall-swatches" class="swatch-row"></div>
+      <div class="pause-actions">
+        <button id="home-teleport" class="play-cta">⌂ GO HOME</button>
+        <button id="home-close" class="ghost-btn">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- World Map Overlay -->
+  <div id="world-map" class="overlay hidden pg-topmap">
+    <div class="title-card pg-panel map-panel">
+      <div class="eyebrow">WORLD MAP // AURELIA</div>
+      <h2>GALAXY <span>MAP</span></h2>
+      <canvas id="map-canvas" width="680" height="540"></canvas>
+      <div class="map-legend">✦ relic &nbsp; ◎ portal &nbsp; 🚀 rocket &nbsp; ▲ your position &nbsp; ● district</div>
+      <div class="pause-actions">
+        <button id="map-close" class="play-cta">CLOSE (M)</button>
       </div>
     </div>
   </div>

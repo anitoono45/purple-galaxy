@@ -404,6 +404,110 @@ export function createPrismTexture() {
   return tex;
 }
 
+export function createRoadTexture() {
+  const c = makeCanvas(128, 128);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#231c3d';
+  ctx.fillRect(0, 0, 128, 128);
+  // Neon edge lines + centre dashes (v runs along the road)
+  ctx.fillStyle = '#52f0ff';
+  ctx.fillRect(2, 0, 5, 128);
+  ctx.fillStyle = '#ff5fd2';
+  ctx.fillRect(121, 0, 5, 128);
+  ctx.fillStyle = '#ffd470';
+  ctx.fillRect(61, 8, 6, 52);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createBuildingFacadeTexture(base = '#3a2a6e', seed = 7, litRatio = 0.42) {
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  const rand = seeded(seed * 131 + 17);
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, 256, 256);
+  // Panel seams
+  ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i <= 256; i += 32) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+  }
+  // Window grid: lit cyan / gold / dark glass
+  const winCols = ['#8ef4ff', '#ffd470', '#ff9fe0', '#1c1440'];
+  for (let y = 10; y < 246; y += 22) {
+    for (let x = 10; x < 246; x += 22) {
+      const lit = rand() < litRatio;
+      ctx.fillStyle = lit ? winCols[Math.floor(rand() * 3)] : winCols[3];
+      ctx.globalAlpha = lit ? 0.75 + rand() * 0.25 : 0.9;
+      ctx.fillRect(x, y, 14, 14);
+    }
+  }
+  ctx.globalAlpha = 1;
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+export function createHoloSignTexture(title, sub = '', hue = '#52f0ff') {
+  const c = makeCanvas(512, 192);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgba(10,6,36,0.92)';
+  ctx.fillRect(0, 0, 512, 192);
+  ctx.strokeStyle = hue;
+  ctx.lineWidth = 6;
+  ctx.strokeRect(10, 10, 492, 172);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = hue;
+  ctx.font = 'bold 58px Arial, sans-serif';
+  ctx.fillText(title, 256, sub ? 92 : 118);
+  if (sub) {
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '34px Arial, sans-serif';
+    ctx.fillText(sub, 256, 150);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createWaterfallTexture() {
+  const c = makeCanvas(128, 256);
+  const ctx = c.getContext('2d');
+  const rand = seeded(55);
+  ctx.clearRect(0, 0, 128, 256);
+  for (let i = 0; i < 46; i++) {
+    const x = rand() * 128;
+    const w = 2 + rand() * 5;
+    const g = ctx.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, 'rgba(190,245,255,0.75)');
+    g.addColorStop(1, 'rgba(120,220,255,0.25)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x, 0, w, 256);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createWeatherStreakTexture() {
+  const c = makeCanvas(32, 64);
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 64);
+  g.addColorStop(0, 'rgba(200,230,255,0)');
+  g.addColorStop(0.5, 'rgba(210,240,255,0.9)');
+  g.addColorStop(1, 'rgba(200,230,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(14, 0, 3, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export function createCityDeckTexture() {
   const c = makeCanvas(512, 512);
   const ctx = c.getContext('2d');

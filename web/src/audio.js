@@ -10,6 +10,8 @@ export function createAudio() {
   let engineFilter = null;
   let spacePadGain = null;
   let unlocked = false;
+  let volume = 1;
+  let musicOn = true;
 
   function unlock() {
     if (unlocked) {
@@ -21,7 +23,7 @@ export function createAudio() {
       if (!AC) return;
       ctx = new AC();
       master = ctx.createGain();
-      master.gain.value = enabled ? 0.55 : 0;
+      master.gain.value = enabled ? 0.55 * volume : 0;
       master.connect(ctx.destination);
 
       // Noise buffer for wind, jetpack, rocket roar
@@ -82,7 +84,40 @@ export function createAudio() {
 
   function setEnabled(val) {
     enabled = val;
-    if (master && ctx) master.gain.setTargetAtTime(val ? 0.55 : 0, ctx.currentTime, 0.08);
+    if (master && ctx) master.gain.setTargetAtTime(val ? 0.55 * volume : 0, ctx.currentTime, 0.08);
+  }
+
+  function setVolume(v) {
+    volume = Math.min(1, Math.max(0, v));
+    if (master && ctx && enabled) master.gain.setTargetAtTime(0.55 * volume, ctx.currentTime, 0.05);
+  }
+
+  function setMusic(on) {
+    musicOn = !!on;
+  }
+
+  function playThunder() {
+    if (!unlocked || !enabled || !ctx) return;
+    const now = ctx.currentTime;
+    // Lowpassed noise rumble with slow decay
+    const src = ctx.createBufferSource();
+    const len = ctx.sampleRate * 1.6;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      last = (last + 0.02 * white) / 1.02;
+      d[i] = last * 3.2 * (1 - i / len);
+    }
+    src.buffer = buf;
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass'; f.frequency.value = 220;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.55, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 1.6);
+    src.connect(f).connect(g).connect(master);
+    src.start(now);
   }
 
   function updateAmbience(altitude, speed, thrust, boost, inCloud, reentry) {
@@ -103,7 +138,7 @@ export function createAudio() {
     engineFilter.frequency.setTargetAtTime(boost ? 680 : 180 + thrust * 260, now, 0.08);
 
     // Cosmic pad blooms richly in outer space!
-    spacePadGain.gain.setTargetAtTime(0.025 + spaceFactor * 0.12, now, 0.25);
+    spacePadGain.gain.setTargetAtTime(musicOn ? 0.02 + spaceFactor * 0.12 : 0, now, 0.25);
   }
 
   function playTone(freq, dur, type = 'sine', vol = 0.2, slide = 1) {
@@ -160,8 +195,11 @@ export function createAudio() {
   return {
     unlock,
     setEnabled,
+    setVolume,
+    setMusic,
     isEnabled: () => enabled,
     updateAmbience,
+    playThunder,
     playCollect,
     playBoostGate,
     playBoard,
